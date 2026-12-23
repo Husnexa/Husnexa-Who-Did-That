@@ -8,24 +8,24 @@
 
 ![Windows 10 and 11, x64](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-3B82F6)
 ![.NET 8 WPF](https://img.shields.io/badge/.NET-8%20WPF-8B5CF6)
-[![Latest version](https://img.shields.io/github/v/release/Husnexa/Husnexa-Who-Did-That?label=version&color=F59E0B)](https://github.com/Husnexa/Husnexa-Who-Did-That/releases/latest)
-[![Build](https://github.com/Husnexa/Husnexa-Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Husnexa-Who-Did-That/actions/workflows/build.yml)
+[![Latest version](https://img.shields.io/github/v/release/Husnexa/Who-Did-That?label=version&color=F59E0B)](https://github.com/Husnexa/Who-Did-That/releases/latest)
+[![Build](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
 
 <img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on" width="900">
 
-**[Download for Windows](https://github.com/Husnexa/Husnexa-Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [What is new](CHANGELOG.md)
+**[Download for Windows](https://github.com/Husnexa/Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [What is new](CHANGELOG.md)
 
 </div>
 
 ## Download
 
-Both files are on the [releases page](https://github.com/Husnexa/Husnexa-Who-Did-That/releases/latest). Free, for Windows 10 and 11 (64-bit).
+Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/releases/latest). Free, for Windows 10 and 11 (64-bit).
 
 | File | Size | For whom |
 |---|---|---|
 | `WhoDidThat-Setup` | about 2 MB | Almost everyone. If the PC has no .NET Desktop Runtime (8 or later), the setup gets it from Microsoft once, about 60 MB, and Windows asks for permission. |
-| `WhoDidThat-Portable` | about 63 MB | PCs without internet, or for a USB stick. Nothing to install, .NET is inside. |
+| `WhoDidThat-Portable` | about 66 MB | PCs without internet, or for a USB stick. Nothing to install, .NET is inside. |
 
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
@@ -74,7 +74,7 @@ The pictures and the demo show invented events. The desktop in the demo is drawn
 - **The very first lone "ting".** Windows plays its own sounds for other programs and does not say for whom. If a notification or a new window came with it, the answer is clear. If not, the app compares which programs were awake at that very moment with how often each is awake anyway. The first time it says "I am not sure yet" or "Maybe it was …"; when the same program does it again, it says "probably". This version was checked on two recordings with 48 such sounds from twelve test programs on a busy PC. It named the right one at 35 of the 36 sounds after the first, said "Maybe" with the right name at the other, and named no wrong one. One of the two recordings had also been used to improve the guess. In the first minute after its start the app is more careful.
 - **Right after your own click.** When a program opens a window or comes forward within 0.7 seconds of your click in another one, nobody can tell whether you wanted that. The app then names it and says just what it saw: "It opened a window right after your click."
 - **Before the app was running.** It only knows what happened while it was open.
-- So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Husnexa-Who-Did-That/issues/new).
+- So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Who-Did-That/issues/new).
 
 ## Privacy
 
