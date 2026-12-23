@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+publish/
+dist/
+*.suo
+*.log
+.claude/
+# Working notes and first sketches of the interface
+docs/NATIJA.md
+docs/interface/
