@@ -11,7 +11,7 @@
 #endif
 #define Maker   "M. Husnan"
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.4.0"
 #endif
 
 [Setup]
@@ -71,7 +71,7 @@ Type: dirifempty; Name: "{localappdata}\{#AppName}"
 [Run]
 Filename: "{app}\WhoDidThat.exe"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
 ; An update that was started from inside the app opens the app again.
-Filename: "{app}\WhoDidThat.exe"; Parameters: "--quiet"; Flags: nowait runasoriginaluser; Check: Relaunch
+Filename: "{app}\WhoDidThat.exe"; Parameters: "{code:HowToStart}"; Flags: nowait runasoriginaluser; Check: Relaunch
 
 [Code]
 { The app needs the .NET Desktop Runtime. When this PC has none, it is fetched from Microsoft, about 60 MB, and
@@ -87,7 +87,14 @@ var
 
 function Relaunch: Boolean;
 begin
-  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+  Result := ExpandConstant('{param:RELAUNCH|0}') <> '0';
+end;
+
+{ The window comes back when it was open before the update. }
+function HowToStart(Param: String): String;
+begin
+  Result := '--quiet';
+  if ExpandConstant('{param:RELAUNCH|0}') = 'open' then Result := '';
 end;
 
 function HasRuntime: Boolean;

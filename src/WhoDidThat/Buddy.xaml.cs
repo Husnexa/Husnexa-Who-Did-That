@@ -11,7 +11,18 @@ public partial class Buddy : UserControl
     {
         InitializeComponent();
         IsVisibleChanged += (_, _) => Move();
+        Loaded += (_, _) =>
+        {
+            // In the app he keeps still while the user works elsewhere.
+            if (Window.GetWindow(this) is not MainWindow w || w == _in) return;
+            _in = w;
+            w.Activated += (_, _) => Move();
+            w.Deactivated += (_, _) => Move();
+            Move();
+        };
     }
+
+    MainWindow? _in;
 
     public void Sleep(bool asleep)
     {
@@ -22,7 +33,7 @@ public partial class Buddy : UserControl
     /// <summary>Blinks and looks around, only while it can be seen and only when Windows allows animations.</summary>
     void Move()
     {
-        bool on = IsVisible && SystemParameters.ClientAreaAnimation;
+        bool on = IsVisible && _in is not { IsActive: false } && SystemParameters.ClientAreaAnimation;
         Blink.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, on ? Frames(4.2, (0, 1), (3.0, 1), (3.08, 0.08), (3.18, 1)) : null);
         Gaze.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, on ? Frames(7, (0, 0), (2.0, 0), (2.2, -5), (3.6, -5), (3.8, 0)) : null);
     }

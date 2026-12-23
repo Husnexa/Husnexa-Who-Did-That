@@ -12,6 +12,7 @@
   <SolidColorBrush x:Key="AccentBg" Color="#DCEBFF"/>
   <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Knob" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="Focus" Color="#0B1220"/>
   <SolidColorBrush x:Key="Edge" Color="Transparent"/>
   <!-- The edge of the card: silver that turns into the blue of the Husnexa logo. -->
   <LinearGradientBrush x:Key="Rim" StartPoint="0,0" EndPoint="1,1">

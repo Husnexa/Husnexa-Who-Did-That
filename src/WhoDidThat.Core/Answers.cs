@@ -54,7 +54,10 @@ public static class Answers
         {
             if (h.Kind == Kind.Sound && o.Sounds && h.Who is { } w)
                 all.Add(new(h.Time, w.Name, T("made a sound"), Origin(w, processes), T("Turn it down in the volume mixer, or look in the settings of {0}.", w.Name), w.Path, "ms-settings:apps-volume") { Kind = Kind.Sound, Behind = Behind(w, processes), Block = w.Path == null ? null : new() { Kind = BlockKind.Sound, Name = w.Name, Target = w.Path } });
-            if (h.Kind == Kind.SystemSound && o.WindowsSounds) all.Add(OfSystemSound(h, notes, seen, processes, appName) with { Kind = Kind.SystemSound, Block = new() { Kind = BlockKind.WindowsSounds, Name = "Windows" } });
+            if (h.Kind != Kind.SystemSound || !o.WindowsSounds) continue;
+            var ting = OfSystemSound(h, notes, seen, processes, appName);
+            if (!o.ExactNames && ting.Certainty is Certainty.Maybe or Certainty.None) ting = ting with { Reason = $"{ting.Reason} {NameAtOnce}" };
+            all.Add(ting with { Kind = Kind.SystemSound, Block = new() { Kind = BlockKind.WindowsSounds, Name = "Windows" } });
         }
         if (o.Notifications)
             foreach (var n in notes)
@@ -62,10 +65,14 @@ public static class Answers
                 string app = appName(n.App);
                 all.Add(new(n.Time, n.Site ?? app, n.Site == null ? T("sent a notification") : T("sent a notification through {0}", app), "",
                     n.Site == null ? T("Switch off {0} on the notifications page of Windows.", app)
-                        : T("In {0}, open Settings, search for Notifications, and block {1}.", app, n.Site), null, "ms-settings:notifications") { Kind = Kind.Notification });
+                        : T("In {0}, open Settings, search for Notifications, and block {1}.", app, n.Site), null,
+                        // The page of Windows only knows the browser as a whole.
+                        n.Site == null ? "ms-settings:notifications" : null) { Kind = Kind.Notification });
             }
         return Fold(all.OrderByDescending(a => a.Time));
     }
+
+    public static string NameAtOnce => T("With \"{0}\" in the options it has a name at the first sound.", T("Exact names for sounds of Windows"));
 
     /// <summary>A black window that flashes is never what the user asked for, even right after a click.</summary>
     static bool IsBlackWindow(Happening h) => h.Detail.Contains("[CASCADIA_HOSTING_WINDOW_CLASS]") || h.Detail.Contains("[ConsoleWindowClass]");

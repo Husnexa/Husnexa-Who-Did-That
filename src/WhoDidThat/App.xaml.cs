@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using Microsoft.Win32;
 using WhoDidThat.Core;
 using Forms = System.Windows.Forms;
+using Pages = WhoDidThat.MainWindow.Page;
 
 namespace WhoDidThat;
 
@@ -14,6 +15,7 @@ public partial class App : Application
     Mutex? _one;
     Forms.NotifyIcon? _tray;
     MainWindow? _window;
+    Card? _card;
     HwndSource? _keys;
 
     public static Options Options { get; } = Options.Load();
@@ -57,17 +59,27 @@ public partial class App : Application
         _keys = new(new HwndSourceParameters("WhoDidThat.Keys") { ParentWindow = -3 });
         _keys.AddHook((nint h, int m, nint w, nint l, ref bool done) => 
         {
-            if (m == KeyMessage) { Open(glance: w == 1); done = true; }
+            if (m == KeyMessage) { if (w == 1) (_card ??= new(_watcher)).Glance(UseColors); else Open(); done = true; }
             if (m == EndMessage) { End(); done = true; }
             return 0;
         });
         UseShortcut();
-        if (!e.Args.Contains("--quiet")) Open(e.Args.Contains("--options"));
+        // The colours or the text size of Windows were changed while the app is open.
+        SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (_window is not { IsVisible: true } && _card is not { IsVisible: true }) return;
+            UseColors();
+            _window?.UseTextSize();
+        });
+        if (!e.Args.Contains("--quiet")) Open(e.Args.Contains("--options") ? Pages.Options : Pages.List);
         Updates.Tidy(Environment.ProcessPath!);
         // Not in the first moments after Windows has started, when everything wants the network.
         var look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         look.Tick += async (_, _) => { look.Interval = TimeSpan.FromHours(24); if (Options.Updates) await LookForUpdate(); };
         look.Start();
+        // Waits for the end of a film, a game or a presentation.
+        _tell.Tick += (_, _) => TellUpdate();
+        _rest.Tick += (_, _) => Rest();
     }
 
     bool _looking;
@@ -79,16 +91,15 @@ public partial class App : Application
         _looking = true;
         await Task.Delay(1200);
         _looking = false;
-        // Not over a film, a game or a presentation.
-        if (SHQueryUserNotificationState(out int state) == 0 && state is 2 or 3 or 4) return;
-        _window ??= new MainWindow(_watcher);
-        _window.ShowUnknown(UseColors);
+        // Whoever is looking at the app sees it in the list.
+        if (Busy || _window is { IsActive: true }) return;
+        (_card ??= new(_watcher)).ShowUnknown(UseColors);
     }
 
     public static Version Version { get; } = typeof(App).Assembly.GetName().Version is { } v ? new(v.Major, v.Minor, v.Build) : new();
 
     /// <summary>A newer version that can be put in place, or null.</summary>
-    public Version? Newer { get; private set; }
+    public Version? Newer { get; internal set; }
 
     /// <returns>False when the page could not be read.</returns>
     public async Task<bool> LookForUpdate()
@@ -99,21 +110,59 @@ public partial class App : Application
         if (newest == null) return false;
         Newer = newest > Version ? newest : null;
         FillMenu();
+        _tray!.Icon = TrayIcon(Newer != null);
+        _tray.Text = Newer != null ? "Who Did That: " + Words.T("Update to {0}", Newer) : "Who Did That";
         _window?.ShowUpdate();
+        TellUpdate();
         return true;
     }
 
-    /// <returns>Null when the new version takes over, otherwise what went wrong.</returns>
-    public async Task<string?> Update()
+    readonly System.Windows.Threading.DispatcherTimer _tell = new() { Interval = TimeSpan.FromMinutes(1) };
+
+    /// <summary>The card comes up by itself for a new version, so nobody has to look for it.</summary>
+    void TellUpdate()
     {
-        if (Newer is not { } to) return null;
+        _tell.Stop();
+        if (Newer is not { } to || !Updates.ShouldTell(Options, to, DateTime.Now)) return;
+        // Whoever is looking at the app has the button in view already.
+        bool seen = _window is { IsActive: true };
+        if (seen || !Busy)
+        {
+            if (seen || (_card ??= new(_watcher)).ShowNews(to, UseColors))
+            {
+                (Options.ToldVersion, Options.ToldOn) = (to.ToString(), DateTime.Now);
+                Options.Save();
+                return;
+            }
+        }
+        _tell.Start();
+    }
+
+    /// <summary>A film, a game or a presentation fills the screen.</summary>
+    static bool Busy => SHQueryUserNotificationState(out int state) == 0 && state is 2 or 3 or 4;
+
+    /// <returns>Null when the new version takes over, otherwise what went wrong.</returns>
+    public async Task<string?> Update(IProgress<int> percent)
+    {
+        if (Newer is not { } to || Updating) return null;
+        Updating = true;
+        _window?.ShowUpdate();
+        try { return await PutInPlace(to, percent); }
+        finally { Updating = false; _window?.ShowUpdate(); }
+    }
+
+    /// <summary>One at a time, whichever window it was started from.</summary>
+    public bool Updating { get; private set; }
+
+    async Task<string?> PutInPlace(Version to, IProgress<int> percent)
+    {
         string exe = Environment.ProcessPath!;
         try
         {
-            string file = await new Updates().Fetch(to, Updates.IsInstalled(exe));
+            string file = await new Updates().Fetch(to, Updates.IsInstalled(exe), percent);
             bool withWindows;
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) withWindows = k?.GetValue("Who Did That") != null;
-            using var setup = Updates.Install(file, exe, withWindows);
+            using var setup = Updates.Install(file, exe, withWindows, _window is { IsVisible: true });
             // The setup closes this app when it is ready. When it ends before that, it was refused or stopped.
             if (setup != null) { await setup.WaitForExitAsync(); return ""; }
         }
@@ -133,29 +182,41 @@ public partial class App : Application
     public bool UseShortcut()
     {
         UnregisterHotKey(_keys!.Handle, 1);
-        return !Options.Shortcut || RegisterHotKey(_keys.Handle, 1, 0x4003, 0x57);
+        ShortcutTaken = Options.Shortcut && !RegisterHotKey(_keys.Handle, 1, 0x4003, 0x57);
+        return !ShortcutTaken;
     }
+
+    /// <summary>Another program was faster.</summary>
+    public bool ShortcutTaken { get; private set; }
 
     void FillMenu()
     {
         var menu = new Forms.ContextMenuStrip { RightToLeft = Words.IsRtl ? Forms.RightToLeft.Yes : Forms.RightToLeft.No };
         menu.Items.Add(Words.T("Who did that?"), null, (_, _) => Open());
-        if (Newer != null) menu.Items.Add(Words.T("Update to {0}", Newer), null, (_, _) => Open(true));
-        menu.Items.Add(Words.T("Options"), null, (_, _) => Open(true));
+        if (Newer != null) menu.Items.Add(Words.T("Update to {0}", Newer), null, (_, _) => Open(Pages.Options));
+        menu.Items.Add(Words.T("Options"), null, (_, _) => Open(Pages.Options));
         menu.Items.Add(Words.T("Exit"), null, (_, _) => End());
         _tray!.ContextMenuStrip = menu;
     }
 
-    /// <summary>Every text is read once when the card is made, so another language makes a new card.</summary>
+    /// <summary>Every text is read once when the card is made, so another language makes new windows.</summary>
     public void UseLanguage(string code)
     {
         Options.Language = code;
         Options.Save();
         Words.Use(code);
         FillMenu();
-        var old = _window;
-        _window = null;
-        Dispatcher.BeginInvoke(() => { old?.Discard(); Open(true); });
+        var (window, card) = (_window, _card);
+        (_window, _card) = (null, null);
+        Dispatcher.BeginInvoke(() =>
+        {
+            UseColors();
+            if (window?.Stands is { } spot) _spot = spot;
+            window?.Discard();
+            card?.Discard();
+            Open(Pages.Options);
+            _window!.ShowLanguage();
+        });
     }
 
     public void OptionsChanged()
@@ -165,6 +226,7 @@ public partial class App : Application
     }
 
     string _colors = "";
+    public bool IsDark => _colors == "Dark";
 
     /// <summary>Windows can change its colours at any time, so they are looked up each time the card opens.</summary>
     public void UseColors()
@@ -175,6 +237,7 @@ public partial class App : Application
         if (now == _colors) return;
         _colors = now;
         Resources.MergedDictionaries[0] = now.StartsWith("Contrast") ? Contrast() : new() { Source = new($"Colors.{now}.xaml", UriKind.Relative) };
+        _window?.ShowColors();
     }
 
     /// <summary>In high contrast mode only the colours the user chose in Windows.</summary>
@@ -183,23 +246,72 @@ public partial class App : Application
         var d = new ResourceDictionary();
         foreach (string k in new[] { "Bg", "Panel", "Raised", "AccentBg", "Knob" }) d[k] = SystemColors.WindowBrush;
         foreach (string k in new[] { "Text", "Text2", "Text3", "Line", "Edge", "Rim" }) d[k] = SystemColors.WindowTextBrush;
-        foreach (string k in new[] { "AccentFill", "AccentHover" }) d[k] = SystemColors.HighlightBrush;
+        foreach (string k in new[] { "AccentFill", "AccentHover", "Focus" }) d[k] = SystemColors.HighlightBrush;
         d["Accent"] = SystemColors.HotTrackBrush;
         d["OnAccent"] = SystemColors.HighlightTextBrush;
         return d;
     }
 
-    void Open(bool options = false, bool glance = false)
+    MainWindow.Spot? _spot;
+    readonly System.Windows.Threading.DispatcherTimer _rest = new() { Interval = TimeSpan.FromSeconds(20) };
+
+    /// <summary>A closed window is given up after a moment, so the app is as light as before it was opened.</summary>
+    void Rest()
     {
-        UseColors();
-        _window ??= new MainWindow(_watcher);
-        _window.ShowNow(options, glance);
+        _rest.Stop();
+        if (_window is not { IsVisible: false } w || Updating) return;
+        _spot = w.Stands;
+        _window = null;
+        w.Discard();
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => GC.Collect(2, GCCollectionMode.Aggressive, true, true));
     }
 
-    static System.Drawing.Icon TrayIcon()
+    public void Open(Pages page = Pages.List, Answer? at = null)
+    {
+        UseColors();
+        _card?.Away();
+        _rest.Stop();
+        if (_window == null)
+        {
+            _window = new(_watcher);
+            if (_spot != null) _window.TakePlace(_spot);
+            _window.IsVisibleChanged += (_, _) => { _rest.Stop(); if (_window is { IsVisible: false }) _rest.Start(); };
+        }
+        _window.ShowUpdate();
+        _window.ShowNow(page, at);
+    }
+
+    /// <summary>Asks Windows for the permission that exact names need.</summary>
+    /// <returns>Null when all is well, otherwise what to tell the user.</returns>
+    public async Task<string?> AskExact()
+    {
+        if (_watcher.Exact.Asking) return null;
+        bool on = await Task.Run(_watcher.Exact.Start);
+        // Switched off again while Windows was asking.
+        if (!Options.ExactNames) { _watcher.Exact.Stop(); return null; }
+        if (on) return null;
+        Options.ExactNames = false;
+        OptionsChanged();
+        _window?.ShowExact();
+        return Words.T("Windows did not give the permission, so exact names stay off.");
+    }
+
+    /// <param name="news">With a dot, because a new version waits.</param>
+    static System.Drawing.Icon TrayIcon(bool news = false)
     {
         using var file = GetResourceStream(new Uri("Assets/icon.ico", UriKind.Relative)).Stream;
-        return new(file, Forms.SystemInformation.SmallIconSize);
+        var plain = new System.Drawing.Icon(file, Forms.SystemInformation.SmallIconSize);
+        if (!news) return plain;
+        using var picture = plain.ToBitmap();
+        using (var g = System.Drawing.Graphics.FromImage(picture))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            float d = picture.Width * 0.5f, at = picture.Width - d - 0.5f;
+            g.FillEllipse(System.Drawing.Brushes.White, at, 0, d, d);
+            g.FillEllipse(System.Drawing.Brushes.OrangeRed, at + d * 0.14f, d * 0.14f, d * 0.72f, d * 0.72f);
+        }
+        plain.Dispose();
+        return System.Drawing.Icon.FromHandle(picture.GetHicon());
     }
 
     /// <summary>Tells the copy that already runs to show itself or to end.</summary>

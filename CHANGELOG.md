@@ -1,5 +1,16 @@
 # Changes
 
+## 1.4.0
+
+- The app has a window of its own: the list, the programs you know, what is blocked and the options, each on a page of its own. It opens from the icon beside the clock, from the start menu, and with a click on the card. The card is now only for the quick answer.
+- The card that comes up by itself now stays for 6 seconds instead of 10, and you can choose from 3 to 30 seconds.
+- The app tells by itself when a new version is out: the card comes up with its number, "Update to …" and "Later", and the icon beside the clock gets a dot. After "Later" it reminds you once a week. The switch "Look for updates" turns all of this off.
+- A closed app window gives its memory back after a moment, and the detective keeps still while you work elsewhere.
+- Clearer buttons: "How to stop it" instead of "Stop it", and "Mute all Windows sounds" where Windows can only do it for all programs.
+- "I know it" on a helper such as PowerShell now means the program that used it, not everything done through PowerShell.
+- An update shows how far the download is, and blocks that are switched off still say what they were.
+- The maker's logo at the bottom has its proper shape, no longer stretched.
+
 ## 1.3.0
 
 - The card can come up by itself when an unknown program did something, for about ten seconds and without taking you out of your work. Off until you switch it on, under Options > Comes up by itself.

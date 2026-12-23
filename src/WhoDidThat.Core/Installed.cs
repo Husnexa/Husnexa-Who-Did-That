@@ -13,6 +13,17 @@ public static class Installed
         public IEnumerable<string> Names => Program != null && File.Exists(Program) ? new[] { Name, ProcessTable.NameOf(Program) }.Distinct(StringComparer.OrdinalIgnoreCase) : [Name];
     }
 
+    /// <summary>Reading the start menu takes about a second, so it is done beside the window.</summary>
+    public static Task<List<App>> AllSoon()
+    {
+        var done = new TaskCompletionSource<List<App>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var t = new Thread(() => { try { done.SetResult(All()); } catch (Exception e) { done.SetException(e); } }) { IsBackground = true };
+        // The shell of Windows wants a thread of this kind.
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        return done.Task;
+    }
+
     public static List<App> All()
     {
         var found = new List<App>();

@@ -18,12 +18,17 @@ public sealed class Options
     public bool Shortcut { get; set; } = true;
     /// <summary>The card comes up by itself for a program that is not in <see cref="Known"/>.</summary>
     public bool ShowUnknown { get; set; }
+    /// <summary>How many seconds the card stays that came up by itself.</summary>
+    public int CardSeconds { get; set; } = 6;
     /// <summary>Names of programs and websites the user knows.</summary>
     public List<string> Known { get; set; } = [];
     /// <summary>"Light" or "Dark". Empty follows Windows.</summary>
     public string Theme { get; set; } = "";
     /// <summary>Asks the releases page for a newer version, the only time the app uses the internet.</summary>
     public bool Updates { get; set; } = true;
+    /// <summary>The newer version the card has told about, and when.</summary>
+    public string ToldVersion { get; set; } = "";
+    public DateTime ToldOn { get; set; }
     /// <summary>Empty follows Windows.</summary>
     public string Language { get; set; } = "";
     public int Minutes { get; set; } = 10;

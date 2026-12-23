@@ -30,11 +30,14 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
     public static Version? VersionIn(string address) =>
         Regex.Match(address, @"/releases/tag/v(\d{1,5}\.\d{1,5}\.\d{1,5})$") is { Success: true } m ? Version.Parse(m.Groups[1].Value) : null;
 
+    /// <summary>The card tells once about each new version, and again after a week when it was left alone.</summary>
+    public static bool ShouldTell(Options o, Version newer, DateTime now) => o.Updates && (o.ToldVersion != newer.ToString() || (now - o.ToldOn).Duration() > TimeSpan.FromDays(7));
+
     /// <summary>The setup leaves its uninstaller beside the app. Without one it is the portable file.</summary>
     public static bool IsInstalled(string exe) => File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "unins000.exe"));
 
     /// <summary>Fetches the file that fits this copy of the app and compares it with the checksum of the release.</summary>
-    public async Task<string> Fetch(Version version, bool installed)
+    public async Task<string> Fetch(Version version, bool installed, IProgress<int>? percent = null)
     {
         string name = $"WhoDidThat-{(installed ? "Setup" : "Portable")}-{version}.exe", from = $"{site}/releases/download/v{version}/";
         using var web = Client(900);
@@ -50,10 +53,12 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
                 using var body = await answer.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 using var to = File.Create(file);
                 var part = new byte[81920];
+                int told = 0;
                 for (int n; (n = await body.ReadAsync(part).ConfigureAwait(false)) > 0;)
                 {
                     if (to.Length + n > Largest) throw new InvalidDataException("The file is too large.");
                     to.Write(part, 0, n);
+                    if (answer.Content.Headers.ContentLength is > 0 and long whole && (int)(to.Length * 100 / whole) is var now && now > told) percent?.Report(told = Math.Min(now, 100));
                 }
             }
             using (var done = File.OpenRead(file))
@@ -69,16 +74,16 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
     /// </summary>
     /// <param name="withWindows">Whether the app starts with Windows now. The setup would otherwise bring back its first answer.</param>
     /// <returns>The running setup, or null when the portable file has changed places.</returns>
-    public static Process? Install(string file, string exe, bool withWindows)
+    public static Process? Install(string file, string exe, bool withWindows, bool open)
     {
         if (IsInstalled(exe))
-            return Process.Start(new ProcessStartInfo(file, $"/SILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1 /MERGETASKS=\"{(withWindows ? "" : "!")}startup\"") { UseShellExecute = true });
+            return Process.Start(new ProcessStartInfo(file, $"/SILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH={(open ? "open" : "1")} /MERGETASKS=\"{(withWindows ? "" : "!")}startup\"") { UseShellExecute = true });
         string old = exe + ".old";
         File.Delete(old);
         File.Move(exe, old);
         try { File.Copy(file, exe); }
         catch { File.Delete(exe); File.Move(old, exe); throw; }
-        Process.Start(new ProcessStartInfo(exe, $"--after {Environment.ProcessId}") { UseShellExecute = true })?.Dispose();
+        Process.Start(new ProcessStartInfo(exe, $"--after {Environment.ProcessId}{(open ? "" : " --quiet")}") { UseShellExecute = true })?.Dispose();
         return null;
     }
 

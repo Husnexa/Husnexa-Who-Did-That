@@ -380,6 +380,10 @@ sealed class Trial
         Check("sound of the program in front does not", Up(Did("Ad", 1, @"C:\Front.exe")) == null);
         var twice = new Alerts(know);
         Check("the same one only once in two minutes", twice.Next([Did("Ad")], DateTime.Now, null) != null && twice.Next([Did("Ad")], DateTime.Now, null) == null && twice.Next([Did("Ad", -130)], DateTime.Now.AddSeconds(131), null) != null);
+        var newer = new Version(9, 9, 9);
+        var heard = new Options { ToldVersion = "9.9.9", ToldOn = DateTime.Now };
+        Check("a new version is told once, again after a week, never when switched off", Updates.ShouldTell(new Options(), newer, DateTime.Now) && !Updates.ShouldTell(heard, newer, DateTime.Now.AddDays(6))
+            && Updates.ShouldTell(heard, newer, DateTime.Now.AddDays(8)) && Updates.ShouldTell(heard, new Version(9, 10, 0), DateTime.Now) && !Updates.ShouldTell(new Options { Updates = false }, newer, DateTime.Now));
         Check("websites are read from what is typed", Alerts.Site("https://www.Facebook.com/x?y") == "facebook.com" && Alerts.Site("web.whatsapp.com") == "web.whatsapp.com" && new[] { "spotify", "notepad.exe", "a b.com", "", ".com" }.All(t => Alerts.Site(t) == null));
         Alerts.Set(know, "facebook.com", true);
         Answer Site(string s) => Did(s) with { Kind = Kind.Notification };
