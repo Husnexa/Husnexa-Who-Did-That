@@ -113,7 +113,7 @@ public static class Answers
         var likely = h.Suspects.Where(s => s.Share >= 0.1).Select(s => (Facts: processes.Find(s.Pid), s.Share, s.Streak, s.CanBeNamed)).Where(s => s.Facts != null)
             .GroupBy(s => s.Facts!.Name).Select(g => (Name: g.Key, g.First().Facts!.Path, Share: g.Sum(x => x.Share), Streak: g.Max(x => x.Streak), CanBeNamed: g.Any(x => x.CanBeNamed))).OrderByDescending(s => s.Share).ToList();
         if (likely.Count > 0 && likely[0].CanBeNamed)
-            return Probably(likely[0].Name, T("This program was awake at that very moment, {0} times in a row.", likely[0].Streak), likely[0].Path);
+            return Probably(likely[0].Name, likely[0].Streak > 1 ? T("This program was awake at that very moment, {0} times in a row.", likely[0].Streak) : T("This program was awake at that very moment."), likely[0].Path);
         if (likely.Count > 0 && likely[0].Share >= 0.85)
             return new(h.Time, likely[0].Name, T("may have made Windows play a sound"), Awake(1), T("Look in the settings of {0}.", likely[0].Name), likely[0].Path, page)
                 { Certainty = Certainty.Maybe, Act = T("made Windows play a sound") };

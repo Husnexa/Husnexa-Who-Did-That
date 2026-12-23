@@ -1,5 +1,10 @@
 # Changes
 
+## 1.5.1
+
+- All twelve translations were read again sentence by sentence and corrected: missing words, unclear sentences, and names of Windows pages.
+- An answer no longer says "1 times in a row".
+
 ## 1.5.0
 
 - Five more languages: Russian, Polish, Turkish, Japanese and Korean, which makes 13 with English.
