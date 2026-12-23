@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.4.0.exe
+Get-FileHash .\WhoDidThat-Setup-1.5.0.exe
 ```
 
 ## How it works
@@ -111,7 +111,7 @@ In a live test on one PC, eight test programs each made one such sound for the f
 
 ## Languages
 
-English, Urdu, Arabic, Spanish, Portuguese, French, German and Chinese (Simplified). Urdu and Arabic run from right to left. The translations were made with AI and have not been checked by native speakers yet; corrections are welcome.
+English, Urdu, Arabic, Spanish, Portuguese, French, German, Chinese (Simplified), Russian, Polish, Turkish, Japanese and Korean. The app follows the language of Windows, and another one can be chosen in the options. Urdu and Arabic run from right to left. The translations were made with AI and have not been checked by native speakers yet; corrections are welcome.
 
 <img src="docs/images/list-ur.png" alt="The list in Urdu, from right to left" width="560">
 
@@ -127,7 +127,7 @@ dotnet run --project src\WhoDidThat.Probe -c Release -- trial logic   # quick ch
 | Folder | Content |
 |---|---|
 | `src/WhoDidThat.Core` | Watching sounds, windows, notifications and processes, and turning them into sentences. No packages. |
-| `src/WhoDidThat.Core/Languages` | The texts of the seven other languages, one file each |
+| `src/WhoDidThat.Core/Languages` | The texts of the twelve other languages, one file each |
 | `src/WhoDidThat` | The WPF app |
 | `src/WhoDidThat.Probe` | A test program that beeps, flashes windows and steals the focus on purpose, and checks what the app says about it (`trial sound`, `console`, `windows`, `choice`, `popup`, `ting` and `exact`) |
 

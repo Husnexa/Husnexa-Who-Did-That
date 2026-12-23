@@ -33,6 +33,8 @@ public partial class Card : Window
         _watcher = watcher;
         _lately = new(watcher);
         InitializeComponent();
+        // Chinese, Japanese and Korean share characters that look different in each of them.
+        if (Words.Language is "zh" or "ja" or "ko") Language = System.Windows.Markup.XmlLanguage.GetLanguage(Words.Language == "zh" ? "zh-CN" : Words.Language);
         if (IsRtl) Talk.FlowDirection = FlowDirection.RightToLeft;
         Detective.RenderTransform = _hop;
         _timer.Tick += (_, _) => Fill();

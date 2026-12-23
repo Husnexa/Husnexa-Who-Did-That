@@ -7,7 +7,8 @@ namespace WhoDidThat.Core;
 public static class Words
 {
     public static readonly (string Code, string Name)[] Languages = [("en", "English"), ("ur", "اردو"), ("ar", "العربية"),
-        ("es", "Español"), ("pt", "Português"), ("fr", "Français"), ("de", "Deutsch"), ("zh", "中文")];
+        ("es", "Español"), ("pt", "Português"), ("fr", "Français"), ("de", "Deutsch"), ("zh", "中文"),
+        ("ru", "Русский"), ("pl", "Polski"), ("tr", "Türkçe"), ("ja", "日本語"), ("ko", "한국어")];
 
     static Dictionary<string, string>? _map;
     public static string Language { get; private set; } = "en";
@@ -41,7 +42,7 @@ public static class Words
     {
         "en" => $"It {did}.",
         "ur" => did + "۔",
-        "zh" => did + "。",
-        _ => char.ToUpper(did[0], CultureInfo.CurrentCulture) + did[1..] + ".",
+        "zh" or "ja" => did + "。",
+        _ => char.ToUpper(did[0], CultureInfo.GetCultureInfo(Language)) + did[1..] + ".",
     };
 }

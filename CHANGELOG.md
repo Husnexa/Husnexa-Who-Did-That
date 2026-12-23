@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.0
+
+- Five more languages: Russian, Polish, Turkish, Japanese and Korean, which makes 13 with English.
+
 ## 1.4.0
 
 - The app has a window of its own: the list, the programs you know, what is blocked and the options, each on a page of its own. It opens from the icon beside the clock, from the start menu, and with a click on the card. The card is now only for the quick answer.
