@@ -12,39 +12,11 @@
 [![Build](https://github.com/Husnexa/Husnexa-Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Husnexa-Who-Did-That/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
 
-| The answer | What happened earlier | Options |
-|---|---|---|
-| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="260"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="260"> | <img src="docs/images/options.png" alt="A switch for everything the app watches" width="260"> |
+<img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on" width="900">
 
-The pictures show invented events.
-
-**[Download for Windows](https://github.com/Husnexa/Husnexa-Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [What is new](CHANGELOG.md)
+**[Download for Windows](https://github.com/Husnexa/Husnexa-Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [What is new](CHANGELOG.md)
 
 </div>
-
-## How it works
-
-The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W** or click the detective. He says who it was, and "Stop it" explains how to switch it off and opens the right page of Windows. The app never closes, blocks or deletes anything itself.
-
-## What it finds
-
-- **Sounds:** which program just made a sound.
-- **The "ting" of Windows:** which program asked for it, as far as that can be known (see below).
-- **Windows that flash and vanish:** also black command windows, with the program that ran inside and the one that started it.
-- **Programs that jump to the front** while you do something else.
-- **Windows and adverts that open by themselves.** Windows you opened with a click or a key are left out.
-- **Notifications:** which app sent one, and if you switch it on, which website it came from.
-
-When a helper such as PowerShell did it, the answer also names the program behind it: "It was Windows PowerShell, started by …".
-
-Every one of these has its own switch in the options, and so do the shortcut and the start with Windows. "Website names" and "Start with Windows" are off in the app until you want them; the setup asks about the start with Windows.
-
-## What it cannot know
-
-- **The very first lone "ting".** Windows plays its own sounds for other programs and does not say for whom. If a notification or a new window came with it, the answer is clear. If not, the app compares which programs were awake at that very moment with how often each is awake anyway. The first time it usually says "Maybe it was …"; when the same program does it again, it says "probably". In the last two tests, 48 such sounds from twelve test programs, the right one was named at every sound after the first (36 of 36) and no wrong one was. In the first minute after its start the app is more careful.
-- **Right after your own click.** When a program comes forward within 0.7 seconds of your click in another one, nobody can tell whether you wanted that. The app then says just what it saw: "It came to the front right after your click."
-- **Before the app was running.** It only knows what happened while it was open.
-- So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Husnexa-Who-Did-That/issues/new).
 
 ## Download
 
@@ -55,14 +27,61 @@ Both files are on the [releases page](https://github.com/Husnexa/Husnexa-Who-Did
 | `WhoDidThat-Setup` | about 2 MB | Almost everyone. If the PC has no .NET Desktop Runtime (8 or later), the setup gets it from Microsoft once, about 60 MB, and Windows asks for permission. |
 | `WhoDidThat-Portable` | about 63 MB | PCs without internet, or for a USB stick. Nothing to install, .NET is inside. |
 
-The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against.
+The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
+
+```powershell
+Get-FileHash .\WhoDidThat-Setup-1.0.0.exe
+```
+
+## How it works
+
+The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W** or click the detective. He says who it was, "Stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app.
+
+**Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch under Options > Blocked.
+
+| Blocked | What happens |
+|---|---|
+| Sound of a program | Only that program is silent, with the same switch as in the volume mixer |
+| Sounds of Windows | Silent for all programs; Windows cannot do it for one |
+| Black window | Hidden as soon as it opens, its work goes on. A short flash can remain |
+| Window or advert that pops up | Closed as soon as it opens. Other windows of the same program are left alone |
+
+Blocks work while the app runs. When you end or uninstall it, sounds and hidden windows come back. Windows of browsers and of Windows itself cannot be blocked, nor those of programs that run as administrator. For notifications "Stop it" opens the page of Windows, because Windows lets other programs switch them off but not on again.
+
+## What it finds
+
+- **Sounds:** which program just made a sound.
+- **The "ting" of Windows:** which program asked for it, as far as that can be known (see below).
+- **Windows that flash and vanish:** also black command windows, with the program that ran inside and the one that started it.
+- **Programs that jump to the front** while you do something else.
+- **Windows and adverts that open by themselves.** Windows you opened with a click or a key are left out.
+- **Notifications:** which app sent one, and for a browser also which website it came from, however many tabs are open.
+
+When a helper such as PowerShell did it, the answer also names the program behind it: "It was Windows PowerShell, started by …".
+
+Every one of these has its own switch in the options, and so do the shortcut and the start with Windows. The setup asks about the start with Windows.
+
+## Pictures
+
+| The answer | What happened earlier | Options |
+|---|---|---|
+| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="260"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="260"> | <img src="docs/images/options.png" alt="A switch for everything the app watches" width="260"> |
+
+The pictures and the demo show invented events. The desktop in the demo is drawn, the card is the real one.
+
+## What it cannot know
+
+- **The very first lone "ting".** Windows plays its own sounds for other programs and does not say for whom. If a notification or a new window came with it, the answer is clear. If not, the app compares which programs were awake at that very moment with how often each is awake anyway. The first time it says "I am not sure yet" or "Maybe it was …"; when the same program does it again, it says "probably". This version was checked on two recordings with 48 such sounds from twelve test programs on a busy PC. It named the right one at 35 of the 36 sounds after the first, said "Maybe" with the right name at the other, and named no wrong one. One of the two recordings had also been used to improve the guess. In the first minute after its start the app is more careful.
+- **Right after your own click.** When a program opens a window or comes forward within 0.7 seconds of your click in another one, nobody can tell whether you wanted that. The app then names it and says just what it saw: "It opened a window right after your click."
+- **Before the app was running.** It only knows what happened while it was open.
+- So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Husnexa-Who-Did-That/issues/new).
 
 ## Privacy
 
 - **Nothing leaves your PC.** No account, no telemetry, no update check; the app never uses the internet.
 - **No sound and no picture is recorded.** For sounds the app reads the loudness meter that Windows keeps for each program.
 - **What you type is never seen.** There is no keyboard hook. To tell your own actions from those of a program, the app asks Windows only about the mouse buttons and the keys Alt, Win, Tab and Enter.
-- **Messages are not read.** From the notification list of Windows it takes the app and the time. With "Website names" on, it also takes the address of the website, nothing else.
+- **Messages are not read.** From the notification list of Windows it takes the app and the time. For a browser it also takes the address of the website, nothing else; "Website names" switches that off.
 - **It forgets.** Events stay in memory for about an hour at most and are gone when the app closes; you choose whether the list shows the last 5, 10, 30 or 60 minutes. Only your options are saved, in `%LOCALAPPDATA%\Who Did That`.
 - **No administrator rights, no driver.**
 
@@ -90,4 +109,4 @@ dotnet run --project src\WhoDidThat.Probe -c Release -- trial logic   # quick ch
 
 ## License
 
-[MIT](LICENSE) © M. Husnan (Husnexa)
+[MIT](LICENSE) © 2026 [M. Husnan (Husnexa)](https://github.com/Husnexa)

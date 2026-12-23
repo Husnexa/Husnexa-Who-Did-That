@@ -1,0 +1,41 @@
+using System.Text.Json;
+
+namespace WhoDidThat.Core;
+
+/// <summary>Everything the user can switch on and off. Kept in one small file on this PC.</summary>
+public sealed class Options
+{
+    public bool Sounds { get; set; } = true;
+    public bool WindowsSounds { get; set; } = true;
+    public bool VanishedWindows { get; set; } = true;
+    public bool FocusTaken { get; set; } = true;
+    public bool Popups { get; set; } = true;
+    public bool Notifications { get; set; } = true;
+    /// <summary>Reads one more field of browser notifications, the address of the website.</summary>
+    public bool WebsiteNames { get; set; } = true;
+    public bool Shortcut { get; set; } = true;
+    /// <summary>Empty follows Windows.</summary>
+    public string Language { get; set; } = "";
+    public int Minutes { get; set; } = 10;
+    public List<Block> Blocked { get; set; } = [];
+
+    public static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Who Did That", "options.json");
+
+    public static Options Load(string? file = null)
+    {
+        try { return JsonSerializer.Deserialize<Options>(File.ReadAllText(file ?? FilePath)) ?? new(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+    }
+
+    public bool Save(string? file = null)
+    {
+        file ??= FilePath;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+}

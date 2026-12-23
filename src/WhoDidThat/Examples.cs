@@ -1,0 +1,55 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using WhoDidThat.Core;
+using static WhoDidThat.Core.Words;
+
+namespace WhoDidThat;
+
+/// <summary>Invented entries, so pictures of the app never show what happened on somebody's PC.</summary>
+static class Examples
+{
+    static readonly string Win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    static readonly DateTime Now = DateTime.Now;
+
+    public static List<Block> Blocked { get; } =
+    [
+        new() { Kind = BlockKind.CloseWindow, Name = "Paint" },
+        new() { Kind = BlockKind.Sound, Name = "Notepad", On = false },
+    ];
+
+    public static List<Answer> List { get; set; } =
+    [
+        new(Now.AddSeconds(-4), "Paint", T("opened a window by itself, in front of the others"), T("The window was called \"{0}\".", "Check for updates"), T("{0} starts together with Windows. Switch it off on the startup page.", "Paint"), Win + @"\System32\mspaint.exe", "ms-settings:startupapps") { Kind = Kind.WindowOpened, Block = Blocked[0] },
+        new(Now.AddSeconds(-38), "Notepad", T("made a sound"), "", T("Turn it down in the volume mixer, or look in the settings of {0}.", "Notepad"), Win + @"\System32\notepad.exe", "ms-settings:apps-volume", 3) { Kind = Kind.Sound, Block = Blocked[1] },
+        new(Now.AddMinutes(-2), "Command Prompt", T("opened a window and closed it after less than a second"), T("It was started by a scheduled task of Windows."), T("Open Task Scheduler, look for the task that starts this program, and disable it."), Win + @"\System32\cmd.exe", "taskschd.msc") { Kind = Kind.WindowVanished },
+        new(Now.AddMinutes(-5), "news.example.com", T("sent a notification through {0}", "Chrome"), "", T("In {0}, open Settings, search for Notifications, and block {1}.", "Chrome", "news.example.com"), null, "ms-settings:notifications") { Kind = Kind.Notification },
+        new(Now.AddMinutes(-7), "Windows", T("played a sound for some program"), T("Awake at that moment: {0}. If the sound comes again, the answer gets better.", "Mail, Calendar"), "", null, "ms-settings:sound") { Kind = Kind.SystemSound, Certainty = Certainty.None },
+    ];
+
+    /// <summary>Draws the card into a file without opening it on the screen.</summary>
+    public static void Picture(string file, string page, bool dark, bool large)
+    {
+        if (page == "empty") List = [];
+        if (page == "unsure") List = [List[^1]];
+        var w = new MainWindow(null);
+        if (large) w.Enlarge(2.25, new(0, 0, 1920, 1040));
+        w.Turn(page switch { "list" => MainWindow.Page.List, "options" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });
+        if (page == "stop") w.Explain();
+        w.Root.Background = new LinearGradientBrush(dark ? Color.FromRgb(38, 50, 78) : Color.FromRgb(95, 155, 216), dark ? Color.FromRgb(70, 84, 120) : Color.FromRgb(219, 234, 246), 70);
+        System.Windows.Documents.TextElement.SetFontFamily(w.Root, w.FontFamily);
+        System.Windows.Documents.TextElement.SetFontSize(w.Root, w.FontSize);
+        Lay();
+        if (page == "list") w.Rows.SelectedIndex = 0;
+        Lay();
+        var image = new RenderTargetBitmap((int)w.Width * 2, (int)w.Height * 2, 192, 192, PixelFormats.Pbgra32);
+        image.Render(w.Root);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(image));
+        using var f = File.Create(file);
+        png.Save(f);
+
+        void Lay() { w.Root.Measure(new(w.Width, w.Height)); w.Root.Arrange(new(0, 0, w.Width, w.Height)); w.Root.UpdateLayout(); }
+    }
+}

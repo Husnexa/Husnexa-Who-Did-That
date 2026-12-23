@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AppFramework Condition="'$(AppFramework)' == ''">net8.0-windows</AppFramework>
+    <TargetFramework>$(AppFramework)</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>M. Husnan</Authors>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Languages\*.json" WithCulture="false" LogicalName="WhoDidThat.Core.Languages.%(Filename).json" />
+  </ItemGroup>
+</Project>
