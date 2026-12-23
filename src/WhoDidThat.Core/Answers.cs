@@ -17,6 +17,8 @@ public sealed record Answer(DateTime Time, string Who, string Did, string Reason
     public string Act { get; init; } = Did;
     /// <summary>Who really asked for it, when the program itself only carries out commands, such as PowerShell.</summary>
     public string? Behind { get; init; }
+    /// <summary>It came right after a click of the user.</summary>
+    public bool AfterClick { get; init; }
     public string Title => $"{Who} {Did}";
     public string DidOften => Times > 1 ? T("{0} ({1} times)", Did, Times) : Did;
 
@@ -86,7 +88,7 @@ public static class Answers
         if (h.Who == null) return new(h.Time, name, did, (reason + T("It was gone before Windows could name it.")).Trim(), "", null, null) { Certainty = Certainty.None };
         if (!h.Sure) reason = T("Probably this program.") + " " + reason;
         var (stop, page) = HowToStop(h.Who, processes);
-        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes),
+        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes), AfterClick = h.AfterChoice || h.Kind == Kind.FocusByUser,
             Block = h.Kind is (Kind.FocusTaken or Kind.FocusByUser) && !isNew ? null : Blocks.ForWindow(h, Behind(h.Who, processes)) };
     }
 

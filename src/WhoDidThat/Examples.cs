@@ -34,13 +34,18 @@ static class Examples
     /// <summary>Draws the card into a file without opening it on the screen.</summary>
     public static void Picture(string file, string page, bool dark, bool large)
     {
+        // Never the options of whoever draws the picture: they name the programs on that PC.
+        var plain = new Options();
+        foreach (var o in typeof(Options).GetProperties().Where(o => o.CanWrite && o.Name != nameof(Options.Language))) o.SetValue(App.Options, o.GetValue(plain));
         if (page is "empty" or "quiet") List = [];
         if (page == "unsure") List = [List[^1]];
         if (page == "ting") List = [Ting, List[^1]];
+        if (page == "known") Blocked.Clear(); // leaves room for the whole checklist
+        if (page is "known" or "alert") (App.Options.ShowUnknown, App.Options.Known) = (true, ["Claude", "Google Chrome"]);
         var w = new MainWindow(null);
         if (large) w.Enlarge(2.25, new(0, 0, 1920, 1040));
         if (page == "quiet") w.BigPage.MinHeight = 420;
-        w.Turn(page switch { "list" or "quiet" => MainWindow.Page.List, "options" or "app" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });
+        w.Turn(page switch { "list" or "quiet" => MainWindow.Page.List, "options" or "app" or "known" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });
         if (page == "stop") w.Explain();
         w.Root.Background = new LinearGradientBrush(dark ? Color.FromRgb(38, 50, 78) : Color.FromRgb(95, 155, 216), dark ? Color.FromRgb(70, 84, 120) : Color.FromRgb(219, 234, 246), 70);
         System.Windows.Documents.TextElement.SetFontFamily(w.Root, w.FontFamily);

@@ -48,6 +48,7 @@ public partial class App : Application
         }
         _watcher.Sounds.Enabled = Options.Sounds || Options.WindowsSounds;
         _watcher.Start();
+        _watcher.Happened += _ => Dispatcher.BeginInvoke(LookSoon);
 
         _tray = new() { Icon = TrayIcon(), Text = "Who Did That", Visible = true };
         FillMenu();
@@ -67,6 +68,21 @@ public partial class App : Application
         var look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         look.Tick += async (_, _) => { look.Interval = TimeSpan.FromHours(24); if (Options.Updates) await LookForUpdate(); };
         look.Start();
+    }
+
+    bool _looking;
+
+    /// <summary>A moment later, when Windows has written down the notification that belongs to a sound.</summary>
+    async void LookSoon()
+    {
+        if (!Options.ShowUnknown || _looking) return;
+        _looking = true;
+        await Task.Delay(1200);
+        _looking = false;
+        // Not over a film, a game or a presentation.
+        if (SHQueryUserNotificationState(out int state) == 0 && state is 2 or 3 or 4) return;
+        _window ??= new MainWindow(_watcher);
+        _window.ShowUnknown(UseColors);
     }
 
     public static Version Version { get; } = typeof(App).Assembly.GetName().Version is { } v ? new(v.Major, v.Minor, v.Build) : new();
@@ -203,6 +219,7 @@ public partial class App : Application
 
     const int KeyMessage = 0x312, EndMessage = 0x8001;
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern nint FindWindowEx(nint parent, nint after, string? cls, string title);
+    [DllImport("shell32")] static extern int SHQueryUserNotificationState(out int state);
     [DllImport("user32")] static extern bool PostMessage(nint h, int message, nint w, nint l);
     [DllImport("user32")] static extern int GetWindowThreadProcessId(nint h, out int id);
     [DllImport("user32")] static extern bool AllowSetForegroundWindow(int id);

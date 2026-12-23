@@ -57,6 +57,31 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Tick" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Border Background="Transparent" Padding="0,5"><DockPanel>
+          <Border x:Name="Box" FlowDirection="LeftToRight" Width="20" Height="20" CornerRadius="6" VerticalAlignment="Center" Background="{DynamicResource Raised}" BorderThickness="1.5" BorderBrush="{DynamicResource Text3}">
+            <Path x:Name="Mark" FlowDirection="LeftToRight" Data="M4,8.5 L7.2,11.7 L13,5" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden"/></Border>
+          <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </DockPanel></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentFill}"/><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentFill}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Text}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Field" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="Height" Value="34"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="B" CornerRadius="10" Background="{DynamicResource Raised}" BorderThickness="1.5" BorderBrush="{DynamicResource Line}">
+          <ScrollViewer x:Name="PART_ContentHost" Margin="8,0" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Choice" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,6,0"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
@@ -108,6 +133,7 @@
             <WrapPanel x:Name="Buttons" Margin="0,7,0,0">
               <Button x:Name="StopButton" Style="{StaticResource MainPill}" Margin="0,6,7,0" Click="OnStop"/>
               <Button x:Name="BlockButton" Style="{StaticResource Pill}" Margin="0,6,7,0" Click="OnBlockSaid"/>
+              <Button x:Name="KnowButton" Style="{StaticResource Pill}" Margin="0,6,7,0" Visibility="Collapsed" Click="OnKnowSaid"/>
               <Button x:Name="AllowButton" Style="{StaticResource Pill}" Content="{me:T 'Allow exact names'}" Margin="0,6,7,0" Visibility="Collapsed" Click="OnAllow"/>
               <Button x:Name="EarlierButton" Style="{StaticResource Pill}" Content="{me:T 'Earlier'}" Margin="0,6,7,0" Click="OnEarlier"/>
               <Button x:Name="OptionsButton" Style="{StaticResource Pill}" Content="{me:T 'Options'}" Margin="0,6,7,0" Click="OnGear"/>
@@ -150,6 +176,7 @@
               <WrapPanel>
                 <Button Style="{StaticResource MainPill}" Content="{Binding PageName}" Visibility="{Binding HasPage}" Margin="0,0,6,0" Click="OnPage"/>
                 <Button Style="{StaticResource Pill}" Content="{Binding BlockName}" Visibility="{Binding HasBlock}" Margin="0,0,6,0" Click="OnBlock"/>
+                <Button Style="{StaticResource Pill}" Content="{Binding KnowName}" Visibility="{Binding HasKnow}" Margin="0,0,6,0" Click="OnKnow"/>
                 <Button Style="{StaticResource Pill}" Content="{me:T 'Show file'}" Visibility="{Binding HasProgram}" Click="OnFolder"/>
               </WrapPanel>
             </StackPanel>

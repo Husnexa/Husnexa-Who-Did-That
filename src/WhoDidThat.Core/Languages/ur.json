@@ -112,5 +112,18 @@
   "This is the newest version.": "یہ سب سے نئی ورژن ہے۔",
   "GitHub could not be reached.": "GitHub تک رسائی نہیں ہوئی۔",
   "Getting the new version. The app then starts again by itself.": "نئی ورژن آ رہی ہے۔ پھر ایپ خود دوبارہ چلے گی۔",
-  "The update did not work, so this version stays. {0}": "اپ ڈیٹ نہیں ہو سکی، اس لیے یہی ورژن رہے گی۔ {0}"
+  "The update did not work, so this version stays. {0}": "اپ ڈیٹ نہیں ہو سکی، اس لیے یہی ورژن رہے گی۔ {0}",
+  "Comes up by itself": "خود سامنے آنا",
+  "When it was an unknown program": "جب کوئی انجان پروگرام ہو",
+  "The card comes up for a few seconds and leaves your work in front. Programs ticked below never bring it up.": "کارڈ چند سیکنڈ کے لیے آتا ہے اور آپ کا کام نہیں روکتا۔ نیچے نشان لگے پروگراموں پر کبھی نہیں آتا۔",
+  "Programs you know": "آپ کے جانے پہچانے پروگرام",
+  "I know it": "میں اسے جانتا ہوں",
+  "Known": "جانا پہچانا",
+  "{0} no longer brings up the card. The list still shows it.": "{0} پر اب کارڈ خود نہیں آئے گا۔ فہرست میں یہ پھر بھی نظر آئے گا۔",
+  "Tick those that should never bring up the card. Only you tick here.": "جن پر کارڈ کبھی خود نہیں آنا چاہیے، ان پر نشان لگائیں۔ نشان صرف آپ لگاتے ہیں۔",
+  "Add a program or website": "پروگرام یا ویب سائٹ شامل کریں",
+  "Type a name, such as Spotify or facebook.com": "نام لکھیں، جیسے Spotify یا facebook.com",
+  "All programs": "تمام پروگرام",
+  "Choose a file": "فائل چنیں",
+  "Nothing found. A website needs its full address, a program can be chosen by its file.": "کچھ نہیں ملا۔ ویب سائٹ کا پورا پتہ لکھیں، پروگرام اس کی فائل سے چنا جا سکتا ہے۔"
 }

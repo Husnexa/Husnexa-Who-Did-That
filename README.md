@@ -12,7 +12,7 @@
 [![Build](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
 
-<img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on. Then Windows plays a ting, and he names the program behind it" width="900">
+<img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on. In the options, known programs and a website are ticked. Then an unknown program makes a ting, the detective comes up by himself, and after one press on I know it he stays away" width="900">
 
 **[Download for Windows](https://github.com/Husnexa/Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [Exact names](#exact-names-for-the-ting) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [Support](#support) · [What is new](CHANGELOG.md)
 
@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.2.0.exe
+Get-FileHash .\WhoDidThat-Setup-1.3.0.exe
 ```
 
 ## How it works
@@ -38,6 +38,8 @@ Get-FileHash .\WhoDidThat-Setup-1.2.0.exe
 The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W**. He says who it was, "Stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app.
 
 **Opened from its icon,** the app shows the whole list of the last minutes in the middle of the screen you are on, has a place in the taskbar and stays until you close it. With the keys it is only a quick look in the corner, gone with the next click elsewhere.
+
+**Programs you know.** Under Options > Comes up by itself, the card can also come up on its own when an unknown program did something, for about ten seconds and without taking you out of your work. You decide which programs you know: tick them in the list, type the name of any program or website (such as facebook.com), pick from "All programs", or press "I know it" on the card, and they never bring it up. Nothing is ticked by itself. It stays away when the app can only guess, and over films, games and presentations. This is off until you switch it on.
 
 **Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch under Options > Blocked.
 
@@ -67,9 +69,13 @@ Every one of these has its own switch in the options, and so do the shortcut and
 
 ## Pictures
 
-| A window | A "ting" | What happened earlier | Options |
-|---|---|---|---|
-| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="205"> | <img src="docs/images/ting.png" alt="The detective says: It was Example Mail. It made Windows play a sound." width="205"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="205"> | <img src="docs/images/options.png" alt="Options: theme, updates, language and a switch for everything the app watches" width="205"> |
+| A window | A "ting" | An unknown program |
+|---|---|---|
+| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="270"> | <img src="docs/images/ting.png" alt="The detective says: It was Example Mail. It made Windows play a sound." width="270"> | <img src="docs/images/alert.png" alt="The card that came up by itself, with the button I know it, dark theme" width="270"> |
+
+| Programs you know | What happened earlier | Options |
+|---|---|---|
+| <img src="docs/images/known.png" alt="The checklist: Claude and Google Chrome are ticked, below it a field to add any program or website" width="270"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="270"> | <img src="docs/images/options.png" alt="Options: theme, updates, language and a switch for everything the app watches" width="270"> |
 
 The pictures and the demo show invented events. The desktop in the demo is drawn, the card is the real one.
 

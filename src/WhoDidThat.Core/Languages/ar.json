@@ -112,5 +112,18 @@
   "This is the newest version.": "هذا أحدث إصدار.",
   "GitHub could not be reached.": "تعذر الوصول إلى GitHub.",
   "Getting the new version. The app then starts again by itself.": "جارٍ جلب الإصدار الجديد. ثم يبدأ التطبيق من جديد تلقائيًا.",
-  "The update did not work, so this version stays. {0}": "لم ينجح التحديث، لذا يبقى هذا الإصدار. {0}"
+  "The update did not work, so this version stays. {0}": "لم ينجح التحديث، لذا يبقى هذا الإصدار. {0}",
+  "Comes up by itself": "الظهور تلقائيًا",
+  "When it was an unknown program": "عندما يكون برنامجًا غير معروف",
+  "The card comes up for a few seconds and leaves your work in front. Programs ticked below never bring it up.": "تظهر البطاقة لبضع ثوانٍ ويبقى عملك في المقدمة. البرامج المحددة أدناه لا تظهرها أبدًا.",
+  "Programs you know": "البرامج التي تعرفها",
+  "I know it": "أعرفه",
+  "Known": "معروف",
+  "{0} no longer brings up the card. The list still shows it.": "لن يُظهر {0} البطاقة بعد الآن. وتبقى القائمة تعرضه.",
+  "Tick those that should never bring up the card. Only you tick here.": "حدد ما يجب ألا يُظهر البطاقة أبدًا. أنت وحدك من يحدد هنا.",
+  "Add a program or website": "إضافة برنامج أو موقع",
+  "Type a name, such as Spotify or facebook.com": "اكتب اسمًا، مثل Spotify أو facebook.com",
+  "All programs": "كل البرامج",
+  "Choose a file": "اختيار ملف",
+  "Nothing found. A website needs its full address, a program can be chosen by its file.": "لم يُعثر على شيء. اكتب عنوان الموقع كاملًا، ويمكن اختيار البرنامج من ملفه."
 }

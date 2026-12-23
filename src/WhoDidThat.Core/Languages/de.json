@@ -112,5 +112,18 @@
   "This is the newest version.": "Das ist die neueste Version.",
   "GitHub could not be reached.": "GitHub ist nicht erreichbar.",
   "Getting the new version. The app then starts again by itself.": "Die neue Version wird geholt. Danach startet die App von selbst neu.",
-  "The update did not work, so this version stays. {0}": "Das Update hat nicht geklappt, diese Version bleibt. {0}"
+  "The update did not work, so this version stays. {0}": "Das Update hat nicht geklappt, diese Version bleibt. {0}",
+  "Comes up by itself": "Kommt von selbst",
+  "When it was an unknown program": "Wenn es ein unbekanntes Programm war",
+  "The card comes up for a few seconds and leaves your work in front. Programs ticked below never bring it up.": "Die Karte kommt für ein paar Sekunden, deine Arbeit bleibt vorne. Unten angehakte Programme rufen sie nie auf.",
+  "Programs you know": "Programme, die du kennst",
+  "I know it": "Kenne ich",
+  "Known": "Bekannt",
+  "{0} no longer brings up the card. The list still shows it.": "{0} ruft die Karte nicht mehr auf. Die Liste zeigt es weiterhin.",
+  "Tick those that should never bring up the card. Only you tick here.": "Hake an, was die Karte nie aufrufen soll. Nur du setzt hier Haken.",
+  "Add a program or website": "Programm oder Website hinzufügen",
+  "Type a name, such as Spotify or facebook.com": "Name eingeben, etwa Spotify oder facebook.com",
+  "All programs": "Alle Programme",
+  "Choose a file": "Datei wählen",
+  "Nothing found. A website needs its full address, a program can be chosen by its file.": "Nichts gefunden. Eine Website braucht ihre volle Adresse, ein Programm lässt sich über seine Datei wählen."
 }

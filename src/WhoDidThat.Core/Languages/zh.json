@@ -112,5 +112,18 @@
   "This is the newest version.": "这是最新版本。",
   "GitHub could not be reached.": "无法连接 GitHub。",
   "Getting the new version. The app then starts again by itself.": "正在获取新版本，随后应用会自动重新启动。",
-  "The update did not work, so this version stays. {0}": "更新未成功，将保留当前版本。{0}"
+  "The update did not work, so this version stays. {0}": "更新未成功，将保留当前版本。{0}",
+  "Comes up by itself": "自动出现",
+  "When it was an unknown program": "当它是未知程序时",
+  "The card comes up for a few seconds and leaves your work in front. Programs ticked below never bring it up.": "卡片会出现几秒钟，您的工作仍在最前面。下面勾选的程序不会让它出现。",
+  "Programs you know": "您认识的程序",
+  "I know it": "我认识它",
+  "Known": "已认识",
+  "{0} no longer brings up the card. The list still shows it.": "{0} 不会再让卡片出现。列表中仍会显示它。",
+  "Tick those that should never bring up the card. Only you tick here.": "勾选不应让卡片出现的程序。这里只由您勾选。",
+  "Add a program or website": "添加程序或网站",
+  "Type a name, such as Spotify or facebook.com": "输入名称，例如 Spotify 或 facebook.com",
+  "All programs": "所有程序",
+  "Choose a file": "选择文件",
+  "Nothing found. A website needs its full address, a program can be chosen by its file.": "未找到。网站需要完整地址，程序可以通过文件选择。"
 }

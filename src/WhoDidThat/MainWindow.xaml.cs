@@ -33,6 +33,8 @@ public partial class MainWindow : Window
         public bool Blocked => isOn(Answer.Block);
         public string BlockName => Blocked ? T("Undo") : T("Block");
         public string Meaning => Blocked ? Answer.Block!.Meaning : "";
+        public string KnowName => KnowText(Answer);
+        public Visibility HasKnow => Show(CanKnow(Answer));
         public Visibility HasBlock => Show(Answer.Block != null);
         public Visibility HasMeaning => Show(Blocked);
         public string PageName => Answers.PageName(Answer.SettingsPage);
@@ -60,7 +62,7 @@ public partial class MainWindow : Window
     bool _asking, _dropped, _explained;
     List<Note> _notes = [];
     bool _unread;
-    Answer? _said;
+    Answer? _said, _wanted;
     long _shown;
     bool _stays;
 
@@ -75,6 +77,7 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => Fill();
         IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
         Deactivated += (_, _) => LostFront();
+        _leave.Tick += (_, _) => { if (IsMouseOver || IsActive || _asking) return; _leave.Stop(); Away(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { Away(); e.Handled = true; } };
         BuildOptions();
         Maker.Text = T("Crafted by {0}", "M. Husnan");
@@ -90,9 +93,12 @@ public partial class MainWindow : Window
         if (glance && open && IsActive) { Away(); return; }
         _stays = !glance || open && _stays;
         _shown = Environment.TickCount64;
+        _leave.Stop();
         Topmost = true;
         if (open)
         {
+            ShowInTaskbar = true;
+            if (_stays && AnswerPage.IsVisible) Turn(Page.List);
             if (Elsewhere) Place(glance);
             if (options) Turn(Page.Options);
             Front();
@@ -101,7 +107,16 @@ public partial class MainWindow : Window
         _said = null;
         Turn(options ? Page.Options : glance ? Page.Answer : Page.List);
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        ShowInTaskbar = true;
         Place(glance);
+        Hopping();
+        Show();
+        WindowState = WindowState.Normal;
+        Front();
+    }
+
+    void Hopping()
+    {
         if (SystemParameters.ClientAreaAnimation)
         {
             Hop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(115, 0, TimeSpan.FromMilliseconds(340)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } });
@@ -110,10 +125,48 @@ public partial class MainWindow : Window
                 KeyFrames = { new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)), new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))), new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(280))) },
             });
         }
-        Show();
-        WindowState = WindowState.Normal;
-        Front();
     }
+
+    readonly Alerts _alerts = new(App.Options);
+    readonly DispatcherTimer _leave = new() { Interval = TimeSpan.FromSeconds(10) };
+
+    /// <summary>Comes up by itself for a few seconds when it was a program the user does not know. The work in front stays in front.</summary>
+    public void ShowUnknown(Action colors)
+    {
+        if (IsVisible || _watcher == null) return;
+        if (_alerts.Next(Now(20), DateTime.Now, ProgramInFront()) is not { } a) return;
+        colors();
+        _stays = false;
+        Topmost = true;
+        _said = null;
+        _wanted = a;
+        Turn(Page.Answer);
+        _wanted = null;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        ShowInTaskbar = ShowActivated = false;
+        Place(true);
+        Hopping();
+        Show();
+        ShowActivated = true;
+        _leave.Start();
+    }
+
+    List<Answer> Now(int seconds)
+    {
+        var o = App.Options;
+        var from = DateTime.Now.AddSeconds(-seconds);
+        var notes = o.Notifications || o.WindowsSounds ? NotificationLog.Since(from, out _, o.WebsiteNames) : [];
+        return Answers.Make(_watcher!.Since(from), notes, o, _watcher.Processes, NameOf).Where(a => a.Kind != Kind.Sound || !IsBlocked(a.Block)).ToList();
+    }
+
+    string? ProgramInFront()
+    {
+        GetWindowThreadProcessId(GetForegroundWindow(), out int pid);
+        return _watcher!.Processes.Find(pid)?.Path;
+    }
+
+    [DllImport("user32")] static extern nint GetForegroundWindow();
+    [DllImport("user32")] static extern int GetWindowThreadProcessId(nint h, out int pid);
 
     void Front()
     {
@@ -186,7 +239,7 @@ public partial class MainWindow : Window
         Height = Math.Min(750 * size, area.Height);
     }
 
-    void Away() { if (IsVisible) Hide(); }
+    void Away() { _leave.Stop(); if (IsVisible) Hide(); }
 
     protected override void OnClosing(CancelEventArgs e) { if (_dropped) return; e.Cancel = true; Away(); }
 
@@ -279,6 +332,126 @@ public partial class MainWindow : Window
         ReadOut();
     }
 
+    static string KnowText(Answer a) => Alerts.Knows(App.Options, a.Who) ? "\u2713 " + T("Known") : T("I know it");
+    static bool CanKnow(Answer a) => App.Options.ShowUnknown && a.Certainty is Certainty.Sure or Certainty.Probable;
+
+    void OnKnowSaid(object s, RoutedEventArgs e)
+    {
+        if (_said is not { } a) return;
+        bool known = !Alerts.Knows(App.Options, a.Who);
+        Alerts.Set(App.Options, a.Who, known);
+        Save();
+        KnowButton.Content = KnowText(a);
+        SaysStop.Text = known ? T("{0} no longer brings up the card. The list still shows it.", a.Who) : "";
+        SaysStop.Visibility = known ? Visibility.Visible : Visibility.Collapsed;
+        ReadOut();
+    }
+
+    void OnKnow(object s, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)s).DataContext is not Row row) return;
+        Alerts.Set(App.Options, row.Answer.Who, !Alerts.Knows(App.Options, row.Answer.Who));
+        Save();
+        row.Take(row.Answer);
+    }
+
+    readonly StackPanel _known = new();
+
+    /// <summary>The checklist. Only the user ticks: offered are what happened lately, senders of notifications and the programs that are open.</summary>
+    void FillKnown()
+    {
+        _known.Children.Clear();
+        var o = App.Options;
+        var names = new List<string>(o.Known.Order(StringComparer.CurrentCultureIgnoreCase));
+        if (_watcher == null) names.AddRange(Examples.List.Where(a => a.Certainty == Certainty.Sure).Select(a => a.Who));
+        else
+        {
+            names.AddRange(Now(o.Minutes * 60).Where(a => a.Certainty is Certainty.Sure or Certainty.Probable).Select(a => a.Who));
+            names.AddRange(NotificationLog.Since(DateTime.Now.AddDays(-3), out _, o.WebsiteNames).Select(n => n.Site ?? NameOf(n.App)).Concat(OpenPrograms()).Order(StringComparer.CurrentCultureIgnoreCase));
+        }
+        Label(T("Programs you know"), _known);
+        var note = new TextBlock { Text = T("Tick those that should never bring up the card. Only you tick here."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new(0, -4, 0, 4) };
+        note.SetResourceReference(ForegroundProperty, "Text2");
+        _known.Children.Add(note);
+        foreach (string n in names.Distinct(StringComparer.OrdinalIgnoreCase))
+            Switch(n, "", Alerts.Knows(o, n), v => Alerts.Set(o, n, v), _known).Style = (Style)Resources["Tick"];
+    }
+
+    readonly StackPanel _offers = new();
+    TextBox? _find;
+    List<Installed.App>? _installed;
+
+    /// <summary>Anything can be put on the list: typed, picked from all programs, or by its file.</summary>
+    void BuildFind()
+    {
+        Label(T("Add a program or website"));
+        var box = new Grid();
+        _find = new TextBox { Style = (Style)Resources["Field"] };
+        System.Windows.Automation.AutomationProperties.SetName(_find, T("Add a program or website"));
+        var hint = new TextBlock { Text = T("Type a name, such as Spotify or facebook.com"), IsHitTestVisible = false, Margin = new(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        hint.SetResourceReference(ForegroundProperty, "Text2");
+        box.Children.Add(_find);
+        box.Children.Add(hint);
+        _find.TextChanged += (_, _) => { hint.Visibility = _find.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible; Offer(false); };
+        _find.KeyDown += (_, e) => { if (e.Key == Key.Enter && _offers.Children.OfType<CheckBox>().FirstOrDefault() is { } first) { first.IsChecked = true; e.Handled = true; } };
+        Switches.Children.Add(box);
+        Switches.Children.Add(_offers);
+        var row = new WrapPanel { Margin = new(0, 8, 0, 0) };
+        var all = new Button { Content = T("All programs"), Style = (Style)Resources["Pill"], Margin = new(0, 0, 7, 0) };
+        bool open = false;
+        all.Click += (_, _) => { open = !open || _find.Text.Length > 0; _find.Text = ""; Offer(open); };
+        var file = new Button { Content = T("Choose a file"), Style = (Style)Resources["Pill"] };
+        file.Click += OnAddKnown;
+        row.Children.Add(all);
+        row.Children.Add(file);
+        Switches.Children.Add(row);
+    }
+
+    void Offer(bool all)
+    {
+        _offers.Children.Clear();
+        string typed = _find!.Text.Trim();
+        if (typed.Length == 0 && !all) return;
+        _installed ??= Installed.All();
+        if (Alerts.Site(typed) is { } site) Add(site, [site]);
+        foreach (var a in _installed.Where(a => a.Name.Contains(typed, StringComparison.CurrentCultureIgnoreCase)).OrderBy(a => typed.Length > 0 && !a.Name.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase)).Take(all ? int.MaxValue : 6)) Add(a.Name, a.Names);
+        if (_offers.Children.Count > 0) return;
+        var none = new TextBlock { Text = T("Nothing found. A website needs its full address, a program can be chosen by its file."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new(0, 6, 0, 0) };
+        none.SetResourceReference(ForegroundProperty, "Text2");
+        _offers.Children.Add(none);
+
+        void Add(string name, IEnumerable<string> names) => Switch(name, "", Alerts.Knows(App.Options, name), v =>
+        {
+            foreach (string n in names) Alerts.Set(App.Options, n, v);
+            Dispatcher.BeginInvoke(() => { FillKnown(); if (!all) _find.Text = ""; });
+        }, _offers).Style = (Style)Resources["Tick"];
+    }
+
+    void OnAddKnown(object s, RoutedEventArgs e)
+    {
+        // The start menu holds shortcuts, which lead to the program.
+        var pick = new OpenFileDialog { Title = T("Choose a file"), Filter = "*.exe, *.lnk|*.exe;*.lnk", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) };
+        _asking = true;
+        bool chosen = pick.ShowDialog(this) == true;
+        _asking = false;
+        if (!chosen) return;
+        Alerts.Set(App.Options, ProcessTable.NameOf(pick.FileName), true);
+        Save();
+        FillKnown();
+    }
+
+    /// <summary>Programs with a window. The parts of Windows itself would only make the list long.</summary>
+    List<string> OpenPrograms()
+    {
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\";
+        var found = new List<string>();
+        foreach (var p in Process.GetProcesses())
+            using (p)
+                if (p.Id != Environment.ProcessId && p.MainWindowHandle != 0 && p.MainWindowTitle.Length > 0 && _watcher!.Processes.Find(p.Id) is { Path: { } path } who
+                    && !path.StartsWith(windows, StringComparison.OrdinalIgnoreCase)) found.Add(who.Name);
+        return found;
+    }
+
     void OnBlock(object s, RoutedEventArgs e)
     {
         if (((FrameworkElement)s).DataContext is not Row { Answer.Block: { } b } row) return;
@@ -310,7 +483,16 @@ public partial class MainWindow : Window
         GearButton.ToolTip = options ? T("Back") : T("Options");
         System.Windows.Automation.AutomationProperties.SetName(GearButton, options ? T("Back") : T("Options"));
         if (page == Page.List) Rows.SelectedIndex = -1;
-        if (options) { FillBlocked(); Quiet.Visibility = Visibility.Collapsed; }
+        if (options)
+        {
+            FillBlocked();
+            FillKnown();
+            Quiet.Visibility = Visibility.Collapsed;
+            // Start afresh each time, so a program installed since then is found.
+            _installed = null;
+            _find!.Text = "";
+            _offers.Children.Clear();
+        }
         Fill();
         // Read out by a screen reader as soon as the card opens.
         System.Windows.Automation.AutomationProperties.SetName(this, page == Page.Answer ? $"{Says.Text} {SaysWhat.Text}" : Heading.Text);
@@ -348,7 +530,7 @@ public partial class MainWindow : Window
 
         // The answer stays the same while it is being read; newer things go into the list.
         bool first = _said == null;
-        _said ??= answers.FirstOrDefault();
+        _said ??= _wanted ?? answers.FirstOrDefault();
         Detective.Sleep(_said == null);
         AllowButton.Visibility = _watcher != null && o.WindowsSounds && o.ExactNames && !_watcher.Exact.On ? Visibility.Visible : Visibility.Collapsed;
         EarlierButton.Visibility = answers.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -359,7 +541,7 @@ public partial class MainWindow : Window
             (Says.Text, SaysWhat.Text, SaysWhen.Text) = (T("All quiet."), !any ? T("Nothing is being watched. Switch something on in the options.")
                 : _unread ? T("The notifications of Windows could not be read, so one may be missing.") : T("Nothing has happened lately."), T("Press {0} when something does.", Shortcut));
             SaysWhen.Visibility = o.Shortcut ? Visibility.Visible : Visibility.Collapsed;
-            StopButton.Visibility = BlockButton.Visibility = SaysStop.Visibility = Visibility.Collapsed;
+            StopButton.Visibility = BlockButton.Visibility = KnowButton.Visibility = SaysStop.Visibility = Visibility.Collapsed;
             return;
         }
         SaysWhen.Visibility = Visibility.Visible;
@@ -371,6 +553,8 @@ public partial class MainWindow : Window
         SaysStop.Text = _said.Reason;
         BlockButton.Visibility = _said.Block != null ? Visibility.Visible : Visibility.Collapsed;
         BlockButton.Content = IsBlocked(_said.Block) ? T("Undo") : T("Block");
+        KnowButton.Visibility = CanKnow(_said) ? Visibility.Visible : Visibility.Collapsed;
+        KnowButton.Content = KnowText(_said);
         SaysStop.Visibility = _said.HowToStop.Length == 0 && _said.Reason.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         StopButton.Content = T("Stop it");
         StopButton.Visibility = _said.HowToStop.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -440,6 +624,10 @@ public partial class MainWindow : Window
     {
         var o = App.Options;
         Switches.Children.Add(_blocked);
+        Head(T("Comes up by itself"));
+        Switch(T("When it was an unknown program"), T("The card comes up for a few seconds and leaves your work in front. Programs ticked below never bring it up."), o.ShowUnknown, v => o.ShowUnknown = v);
+        Switches.Children.Add(_known);
+        BuildFind();
         Head(T("Watch for"));
         Switch(T("Sounds of programs"), "", o.Sounds, v => o.Sounds = v);
         Switch(T("Sounds of Windows"), T("The answer can be a guess."), o.WindowsSounds, v => o.WindowsSounds = v);
@@ -512,11 +700,11 @@ public partial class MainWindow : Window
         Switches.Children.Add(row);
     }
 
-    void Label(string text)
+    void Label(string text, Panel? into = null)
     {
         var t = new TextBlock { Text = text, Margin = new(0, 5, 0, 5) };
         t.SetResourceReference(ForegroundProperty, "Text");
-        Switches.Children.Add(t);
+        (into ?? Switches).Children.Add(t);
     }
 
     void Head(string text, Panel? into = null)

@@ -16,6 +16,10 @@ public sealed class Options
     /// <summary>Reads one more field of browser notifications, the address of the website.</summary>
     public bool WebsiteNames { get; set; } = true;
     public bool Shortcut { get; set; } = true;
+    /// <summary>The card comes up by itself for a program that is not in <see cref="Known"/>.</summary>
+    public bool ShowUnknown { get; set; }
+    /// <summary>Names of programs and websites the user knows.</summary>
+    public List<string> Known { get; set; } = [];
     /// <summary>"Light" or "Dark". Empty follows Windows.</summary>
     public string Theme { get; set; } = "";
     /// <summary>Asks the releases page for a newer version, the only time the app uses the internet.</summary>

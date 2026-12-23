@@ -266,6 +266,19 @@ public sealed unsafe class ProcessTable
         lock (_lock) return _all.Values.Where(p => p.Started >= from && p.Started <= to).OrderBy(p => p.Started).ToList();
     }
 
+    /// <summary>What a program calls itself, otherwise the name of its file.</summary>
+    public static string NameOf(string path)
+    {
+        try
+        {
+            var v = FileVersionInfo.GetVersionInfo(path);
+            if (!string.IsNullOrWhiteSpace(v.FileDescription)) return v.FileDescription.Trim();
+            if (!string.IsNullOrWhiteSpace(v.ProductName)) return v.ProductName.Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return System.IO.Path.GetFileNameWithoutExtension(path);
+    }
+
     static ProcessFacts Describe(int pid, int parent, long created, string exe)
     {
         string? path = null, command = null;
@@ -278,18 +291,7 @@ public sealed unsafe class ProcessTable
             command = CommandLine(h);
             CloseHandle(h);
         }
-        string name = System.IO.Path.GetFileNameWithoutExtension(exe);
-        if (path != null)
-        {
-            try
-            {
-                var v = FileVersionInfo.GetVersionInfo(path);
-                if (!string.IsNullOrWhiteSpace(v.FileDescription)) name = v.FileDescription.Trim();
-                else if (!string.IsNullOrWhiteSpace(v.ProductName)) name = v.ProductName.Trim();
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        }
-        return new(pid, parent, created > 0 ? DateTime.FromFileTime(created) : DateTime.MinValue, exe, path, command, name);
+        return new(pid, parent, created > 0 ? DateTime.FromFileTime(created) : DateTime.MinValue, exe, path, command, path != null ? NameOf(path) : System.IO.Path.GetFileNameWithoutExtension(exe));
     }
 
     static string? CommandLine(nint h)
