@@ -11,7 +11,7 @@
 #endif
 #define Maker   "M. Husnan"
 #ifndef AppVersion
-  #define AppVersion "1.5.1"
+  #define AppVersion "1.5.2"
 #endif
 
 [Setup]
@@ -39,13 +39,31 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 VersionInfoVersion={#AppVersion}
 VersionInfoCompany={#Maker}
 VersionInfoDescription={#AppName} Setup
 
+[Languages]
+; The language of Windows is taken without a question, English when it is not here.
+Name: "en"; MessagesFile: "compiler:Default.isl,Languages\en.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl,Languages\ru.isl"
+Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl,Languages\pl.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl,Languages\tr.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl,Languages\ja.isl"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl,Languages\ko.isl"
+Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl,Languages\ar.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl,Languages\es.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl,Languages\pt.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl,Languages\fr.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl,Languages\de.isl"
+Name: "ur"; MessagesFile: "compiler:Default.isl,Languages\ur.isl"
+Name: "zh"; MessagesFile: "compiler:Default.isl,Languages\zh.isl"
+
 [Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
-Name: "startup"; Description: "&Start with Windows, so that it is there when something happens"
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+Name: "startup"; Description: "{cm:WithWindows}"
 
 [Files]
 Source: "{#Source}"; DestDir: "{app}"; Flags: ignoreversion
@@ -69,7 +87,7 @@ Type: files; Name: "{localappdata}\{#AppName}\options.json"
 Type: dirifempty; Name: "{localappdata}\{#AppName}"
 
 [Run]
-Filename: "{app}\WhoDidThat.exe"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\WhoDidThat.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; An update that was started from inside the app opens the app again.
 Filename: "{app}\WhoDidThat.exe"; Parameters: "{code:HowToStart}"; Flags: nowait runasoriginaluser; Check: Relaunch
 
@@ -119,7 +137,7 @@ end;
 
 procedure InitializeWizard;
 begin
-  Download := CreateDownloadPage('Getting .NET from Microsoft', 'Who Did That needs the .NET Desktop Runtime, which this PC does not have yet.', nil);
+  Download := CreateDownloadPage(CustomMessage('NetTitle'), CustomMessage('NetNeeded'), nil);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -151,5 +169,5 @@ begin
     Download.Hide;
   end;
   if HasRuntime then NeedsRestart := False
-  else Result := 'The .NET Desktop Runtime could not be installed. Get it from https://dotnet.microsoft.com/download/dotnet/10.0 and start this setup again, or use the portable version of Who Did That, which needs no .NET.';
+  else Result := FmtMessage(CustomMessage('NetFailed'), ['https://dotnet.microsoft.com/download/dotnet/10.0']);
 end;

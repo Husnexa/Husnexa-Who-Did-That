@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.5.1.exe
+Get-FileHash .\WhoDidThat-Setup-1.5.2.exe
 ```
 
 ## How it works
@@ -111,9 +111,11 @@ In a live test on one PC, eight test programs each made one such sound for the f
 
 ## Languages
 
-English, Urdu, Arabic, Spanish, Portuguese, French, German, Chinese (Simplified), Russian, Polish, Turkish, Japanese and Korean. The app follows the language of Windows, and another one can be chosen in the options. Urdu and Arabic run from right to left. The translations were made with AI, and every sentence was checked a second time, also with AI. If something still sounds odd in your language, a correction is welcome.
+English, Urdu, Arabic, Spanish, Portuguese, French, German, Chinese (Simplified), Russian, Polish, Turkish, Japanese and Korean. The app and its setup follow the language of Windows, and another one can be chosen in the options of the app. Urdu and Arabic run from right to left. The translations were made with AI, and every sentence was checked a second time, also with AI. If something still sounds odd in your language, a correction is welcome.
 
 <img src="docs/images/languages.png" alt="The same answer in Japanese, Russian, Turkish, Korean, Polish and Spanish" width="800">
+
+<img src="docs/images/setup.png" alt="The setup in Japanese, Urdu and Spanish: it asks for a desktop shortcut and for starting with Windows" width="800">
 
 <img src="docs/images/list-ur.png" alt="The list in Urdu, from right to left" width="560">
 

@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.2
+
+- The setup speaks the same 13 languages as the app. It takes the language of Windows by itself.
+
 ## 1.5.1
 
 - All twelve translations were read again sentence by sentence and corrected: missing words, unclear sentences, and names of Windows pages.
