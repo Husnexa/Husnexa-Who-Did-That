@@ -98,5 +98,19 @@
   "Exact names for sounds of Windows": "أسماء مؤكدة لأصوات ويندوز",
   "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "بلا تخمين، من أول صوت. يطلب ويندوز إذنك بعد كل تشغيل للتطبيق.",
   "Allow exact names": "السماح بالأسماء المؤكدة",
-  "Windows did not give the permission, so exact names stay off.": "لم يمنح ويندوز الإذن، لذا تبقى الأسماء المؤكدة متوقفة."
+  "Windows did not give the permission, so exact names stay off.": "لم يمنح ويندوز الإذن، لذا تبقى الأسماء المؤكدة متوقفة.",
+  "Crafted by {0}": "من إعداد {0}",
+  "Theme": "المظهر",
+  "Like Windows": "مثل ويندوز",
+  "Light": "فاتح",
+  "Dark": "داكن",
+  "Look for updates": "البحث عن تحديثات",
+  "Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet.": "يسأل GitHub عن رقم أحدث إصدار بعد كل تشغيل ومرة في اليوم. لا شيء آخر يستخدم الإنترنت.",
+  "Version {0}": "الإصدار {0}",
+  "Look now": "ابحث الآن",
+  "Update to {0}": "التحديث إلى {0}",
+  "This is the newest version.": "هذا أحدث إصدار.",
+  "GitHub could not be reached.": "تعذر الوصول إلى GitHub.",
+  "Getting the new version. The app then starts again by itself.": "جارٍ جلب الإصدار الجديد. ثم يبدأ التطبيق من جديد تلقائيًا.",
+  "The update did not work, so this version stays. {0}": "لم ينجح التحديث، لذا يبقى هذا الإصدار. {0}"
 }

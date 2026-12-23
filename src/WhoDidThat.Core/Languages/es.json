@@ -98,5 +98,19 @@
   "Exact names for sounds of Windows": "Nombres exactos para los sonidos de Windows",
   "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "Sin suposiciones, ya en el primer sonido. Windows pide tu permiso cada vez que se inicia la aplicación.",
   "Allow exact names": "Permitir nombres exactos",
-  "Windows did not give the permission, so exact names stay off.": "Windows no dio el permiso, así que los nombres exactos siguen desactivados."
+  "Windows did not give the permission, so exact names stay off.": "Windows no dio el permiso, así que los nombres exactos siguen desactivados.",
+  "Crafted by {0}": "Creado por {0}",
+  "Theme": "Tema",
+  "Like Windows": "Como Windows",
+  "Light": "Claro",
+  "Dark": "Oscuro",
+  "Look for updates": "Buscar actualizaciones",
+  "Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet.": "Pregunta a GitHub el número de la última versión, tras cada inicio y una vez al día. Nada más usa internet.",
+  "Version {0}": "Versión {0}",
+  "Look now": "Buscar ahora",
+  "Update to {0}": "Actualizar a {0}",
+  "This is the newest version.": "Esta es la última versión.",
+  "GitHub could not be reached.": "No se pudo acceder a GitHub.",
+  "Getting the new version. The app then starts again by itself.": "Descargando la nueva versión. Después la aplicación se inicia sola.",
+  "The update did not work, so this version stays. {0}": "La actualización no funcionó, así que se queda esta versión. {0}"
 }

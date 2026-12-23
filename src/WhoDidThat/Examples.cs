@@ -34,18 +34,20 @@ static class Examples
     /// <summary>Draws the card into a file without opening it on the screen.</summary>
     public static void Picture(string file, string page, bool dark, bool large)
     {
-        if (page == "empty") List = [];
+        if (page is "empty" or "quiet") List = [];
         if (page == "unsure") List = [List[^1]];
         if (page == "ting") List = [Ting, List[^1]];
         var w = new MainWindow(null);
         if (large) w.Enlarge(2.25, new(0, 0, 1920, 1040));
-        w.Turn(page switch { "list" => MainWindow.Page.List, "options" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });
+        if (page == "quiet") w.BigPage.MinHeight = 420;
+        w.Turn(page switch { "list" or "quiet" => MainWindow.Page.List, "options" or "app" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });
         if (page == "stop") w.Explain();
         w.Root.Background = new LinearGradientBrush(dark ? Color.FromRgb(38, 50, 78) : Color.FromRgb(95, 155, 216), dark ? Color.FromRgb(70, 84, 120) : Color.FromRgb(219, 234, 246), 70);
         System.Windows.Documents.TextElement.SetFontFamily(w.Root, w.FontFamily);
         System.Windows.Documents.TextElement.SetFontSize(w.Root, w.FontSize);
         Lay();
         if (page == "list") w.Rows.SelectedIndex = 0;
+        if (page == "app") w.OptionsPage.ScrollToEnd();
         Lay();
         var image = new RenderTargetBitmap((int)w.Width * 2, (int)w.Height * 2, 192, 192, PixelFormats.Pbgra32);
         image.Render(w.Root);

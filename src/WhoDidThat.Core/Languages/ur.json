@@ -98,5 +98,19 @@
   "Exact names for sounds of Windows": "ونڈوز کی آوازوں کے پکے نام",
   "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "اندازہ نہیں، پہلی ہی آواز پر پکا نام۔ ایپ کے ہر بار چلنے کے بعد ونڈوز آپ سے اجازت مانگتی ہے۔",
   "Allow exact names": "پکے نام کی اجازت دیں",
-  "Windows did not give the permission, so exact names stay off.": "ونڈوز سے اجازت نہیں ملی، اس لیے پکے نام بند رہیں گے۔"
+  "Windows did not give the permission, so exact names stay off.": "ونڈوز سے اجازت نہیں ملی، اس لیے پکے نام بند رہیں گے۔",
+  "Crafted by {0}": "تیار کردہ: {0}",
+  "Theme": "تھیم",
+  "Like Windows": "ونڈوز جیسی",
+  "Light": "ہلکی",
+  "Dark": "گہری",
+  "Look for updates": "اپ ڈیٹ دیکھیں",
+  "Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet.": "ہر بار چلنے کے بعد اور دن میں ایک دفعہ GitHub سے نئی ورژن کا نمبر پوچھتی ہے۔ اس کے علاوہ انٹرنیٹ استعمال نہیں ہوتا۔",
+  "Version {0}": "ورژن {0}",
+  "Look now": "ابھی دیکھیں",
+  "Update to {0}": "{0} پر اپ ڈیٹ کریں",
+  "This is the newest version.": "یہ سب سے نئی ورژن ہے۔",
+  "GitHub could not be reached.": "GitHub تک رسائی نہیں ہوئی۔",
+  "Getting the new version. The app then starts again by itself.": "نئی ورژن آ رہی ہے۔ پھر ایپ خود دوبارہ چلے گی۔",
+  "The update did not work, so this version stays. {0}": "اپ ڈیٹ نہیں ہو سکی، اس لیے یہی ورژن رہے گی۔ {0}"
 }

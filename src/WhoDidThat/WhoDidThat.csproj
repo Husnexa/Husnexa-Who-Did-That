@@ -10,7 +10,7 @@
     <StartupObject>WhoDidThat.Program</StartupObject>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Copyright>Copyright (C) 2026 M. Husnan</Copyright>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -27,6 +27,7 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
     <RuntimeHostConfigurationOption Include="System.GC.Gen0Size" Value="4194304" />
     <Resource Include="Assets\icon.ico" />
+    <Resource Include="Assets\maker.png" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <ProjectReference Include="..\WhoDidThat.Core\WhoDidThat.Core.csproj" />

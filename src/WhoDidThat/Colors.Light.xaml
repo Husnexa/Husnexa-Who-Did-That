@@ -1,16 +1,20 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="Bg" Color="#EEF2F7"/>
+  <SolidColorBrush x:Key="Bg" Color="#EDF1F6"/>
   <SolidColorBrush x:Key="Panel" Color="#FFFFFF"/>
-  <SolidColorBrush x:Key="Raised" Color="#E4EAF2"/>
-  <SolidColorBrush x:Key="Line" Color="#CBD5E1"/>
-  <SolidColorBrush x:Key="Text" Color="#0F172A"/>
-  <SolidColorBrush x:Key="Text2" Color="#475569"/>
-  <SolidColorBrush x:Key="Text3" Color="#5B6B82"/>
-  <SolidColorBrush x:Key="Accent" Color="#0C6A84"/>
-  <SolidColorBrush x:Key="AccentFill" Color="#0E7490"/>
-  <SolidColorBrush x:Key="AccentHover" Color="#155E75"/>
-  <SolidColorBrush x:Key="AccentBg" Color="#D5F0F6"/>
+  <SolidColorBrush x:Key="Raised" Color="#E3E8EF"/>
+  <SolidColorBrush x:Key="Line" Color="#C6CFDB"/>
+  <SolidColorBrush x:Key="Text" Color="#0B1220"/>
+  <SolidColorBrush x:Key="Text2" Color="#465263"/>
+  <SolidColorBrush x:Key="Text3" Color="#5C697C"/>
+  <SolidColorBrush x:Key="Accent" Color="#0A57C2"/>
+  <SolidColorBrush x:Key="AccentFill" Color="#0A63D6"/>
+  <SolidColorBrush x:Key="AccentHover" Color="#084FAF"/>
+  <SolidColorBrush x:Key="AccentBg" Color="#DCEBFF"/>
   <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Knob" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Edge" Color="Transparent"/>
+  <!-- The edge of the card: silver that turns into the blue of the Husnexa logo. -->
+  <LinearGradientBrush x:Key="Rim" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Offset="0" Color="#B4BECB"/><GradientStop Offset="0.45" Color="#7FB2EE"/><GradientStop Offset="1" Color="#0A84FF"/>
+  </LinearGradientBrush>
 </ResourceDictionary>

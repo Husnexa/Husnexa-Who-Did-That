@@ -3,8 +3,8 @@
   <Viewbox>
     <Canvas Width="100" Height="104">
       <!-- body -->
-      <Path Data="M12,62 C12,34 28,24 48,24 C68,24 84,34 84,62 C84,88 70,98 48,98 C26,98 12,88 12,62 Z" Fill="#2FB6CC"/>
-      <Path Data="M25,80 C30,90 40,93 48,93 C56,93 66,90 71,80 C64,84 32,84 25,80 Z" Fill="#5FD0E0"/>
+      <Path Data="M12,62 C12,34 28,24 48,24 C68,24 84,34 84,62 C84,88 70,98 48,98 C26,98 12,88 12,62 Z" Fill="#1784F2"/>
+      <Path Data="M25,80 C30,90 40,93 48,93 C56,93 66,90 71,80 C64,84 32,84 25,80 Z" Fill="#5DB4FF"/>
       <!-- eyes -->
       <Grid x:Name="Eyes" Canvas.Left="26" Canvas.Top="46" Width="44" Height="22" RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform><ScaleTransform x:Name="Blink"/></Grid.RenderTransform>
@@ -12,30 +12,30 @@
           <Ellipse Width="19" Height="21" Fill="White"/>
           <Ellipse Canvas.Left="25" Width="19" Height="21" Fill="White"/>
           <Canvas><Canvas.RenderTransform><TranslateTransform x:Name="Gaze"/></Canvas.RenderTransform>
-            <Ellipse Canvas.Left="7" Canvas.Top="6" Width="10" Height="11" Fill="#12303A"/>
-            <Ellipse Canvas.Left="32" Canvas.Top="6" Width="10" Height="11" Fill="#12303A"/>
+            <Ellipse Canvas.Left="7" Canvas.Top="6" Width="10" Height="11" Fill="#0A1A33"/>
+            <Ellipse Canvas.Left="32" Canvas.Top="6" Width="10" Height="11" Fill="#0A1A33"/>
             <Ellipse Canvas.Left="12" Canvas.Top="7" Width="3.6" Height="3.6" Fill="White"/>
             <Ellipse Canvas.Left="37" Canvas.Top="7" Width="3.6" Height="3.6" Fill="White"/>
           </Canvas>
         </Canvas>
       </Grid>
       <Canvas x:Name="Sleeping" Visibility="Collapsed">
-        <Path Data="M28,58 Q35,65 43,58 M53,58 Q61,65 68,58" Stroke="#12303A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-        <TextBlock Canvas.Left="80" Canvas.Top="10" Text="z" FontSize="20" FontWeight="Bold" Foreground="#2FB6CC"/>
-        <TextBlock Canvas.Left="91" Canvas.Top="0" Text="z" FontSize="14" FontWeight="Bold" Foreground="#2FB6CC"/>
+        <Path Data="M28,58 Q35,65 43,58 M53,58 Q61,65 68,58" Stroke="#0A1A33" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        <TextBlock Canvas.Left="80" Canvas.Top="10" Text="z" FontSize="20" FontWeight="Bold" Foreground="#1784F2"/>
+        <TextBlock Canvas.Left="91" Canvas.Top="0" Text="z" FontSize="14" FontWeight="Bold" Foreground="#1784F2"/>
       </Canvas>
       <!-- cheeks and smile -->
-      <Ellipse Canvas.Left="18" Canvas.Top="67" Width="10" Height="6" Fill="#FF9DB0" Opacity="0.75"/>
-      <Ellipse Canvas.Left="68" Canvas.Top="67" Width="10" Height="6" Fill="#FF9DB0" Opacity="0.75"/>
-      <Path Data="M42,73 Q48,79 54,73" Stroke="#12303A" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      <Ellipse Canvas.Left="18" Canvas.Top="67" Width="10" Height="6" Fill="#A9D8FF" Opacity="0.75"/>
+      <Ellipse Canvas.Left="68" Canvas.Top="67" Width="10" Height="6" Fill="#A9D8FF" Opacity="0.75"/>
+      <Path Data="M42,73 Q48,79 54,73" Stroke="#0A1A33" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
       <!-- hat -->
-      <Path Data="M27,33 C27,10 35,6 48,9 C61,6 69,10 69,33 Z" Fill="#8A5A3C"/>
-      <Path Data="M27,27 L69,27 L69,35 L27,35 Z" Fill="#5B3924"/>
-      <Path Data="M10,37 C22,30 74,30 86,37 C80,43 16,43 10,37 Z" Fill="#9C6A48"/>
+      <Path Data="M27,33 C27,10 35,6 48,9 C61,6 69,10 69,33 Z" Fill="#B4BFCC"/>
+      <Path Data="M27,27 L69,27 L69,35 L27,35 Z" Fill="#0E1726"/>
+      <Path Data="M10,37 C22,30 74,30 86,37 C80,43 16,43 10,37 Z" Fill="#CBD4DE"/>
       <!-- magnifying glass -->
       <Canvas x:Name="Glass">
-        <Path Data="M80,89 L88,99" Stroke="#5B3924" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-        <Ellipse Canvas.Left="62" Canvas.Top="70" Width="23" Height="23" Fill="#66FFFFFF" Stroke="#F5B83D" StrokeThickness="4"/>
+        <Path Data="M80,89 L88,99" Stroke="#7C8899" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        <Ellipse Canvas.Left="62" Canvas.Top="70" Width="23" Height="23" Fill="#66FFFFFF" Stroke="#C5CED9" StrokeThickness="4"/>
       </Canvas>
     </Canvas>
   </Viewbox>

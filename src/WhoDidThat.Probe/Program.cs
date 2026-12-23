@@ -366,6 +366,8 @@ sealed class Trial
         Check("website of a Chrome notification", NotificationLog.SiteIn("Chrome", "0|0|Default|0|https://News.example.com/|p#https://news.example.com/#0") == "news.example.com");
         Check("website of an Edge notification", NotificationLog.SiteIn("MSEdge", "0|0|Default|0|https://shop.example.org:8443/a?b=c|x") == "shop.example.org");
         Check("browser extension", NotificationLog.SiteIn("Chrome", "0|0|Default|0|chrome-extension://abc/|x") == "(browser extension)");
+        Check("version of a release", Updates.VersionIn("/Husnexa/Who-Did-That/releases/tag/v1.10.2") == new Version(1, 10, 2) && new Version(1, 10, 2) > new Version(1, 9, 9));
+        Check("anything else is no version", new[] { "", "/Husnexa/Who-Did-That/releases", "/x/releases/tag/v2", "/x/releases/tag/v1.2.0-beta" }.All(a => Updates.VersionIn(a) == null));
         Check("other apps have no website", NotificationLog.SiteIn("Mail", "https://example.com/") == null);
 
         var now = DateTime.Now;

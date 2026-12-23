@@ -1,5 +1,12 @@
 # Changes
 
+## 1.2.0
+
+- New versions are found by the app itself: a button on the card and in the options puts them in place. A switch turns that off.
+- Light, dark or like Windows: choose the theme under Options.
+- New colours: black, silver and blue.
+- Opened from its icon, the list comes up in the middle of the screen you are on, shows in the taskbar and stays until it is closed.
+
 ## 1.1.0
 
 - Exact names for the sounds of Windows, already at the first one. Off until you switch it on, because Windows asks for your permission.

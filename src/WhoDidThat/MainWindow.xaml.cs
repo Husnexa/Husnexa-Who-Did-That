@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -28,7 +29,7 @@ public partial class MainWindow : Window
         public string Spoken => $"{Who}, {Did}, {When}";
         public ImageSource? Icon { get; } = IconOf(answer.Program);
         public string Glyph => Answer.Kind switch { Kind.Sound or Kind.SystemSound => "\uE767", Kind.Notification => "\uEA8F", _ => "\uE737" };
-        public Brush Tint => Answer.Kind switch { Kind.Sound or Kind.SystemSound => Orange, Kind.Notification => Purple, Kind.WindowVanished => Slate, _ => Teal };
+        public Brush Tint => Answer.Kind switch { Kind.Sound or Kind.SystemSound => Cyan, Kind.Notification => Indigo, Kind.WindowVanished => Steel, _ => Blue };
         public bool Blocked => isOn(Answer.Block);
         public string BlockName => Blocked ? T("Undo") : T("Block");
         public string Meaning => Blocked ? Answer.Block!.Meaning : "";
@@ -49,7 +50,7 @@ public partial class MainWindow : Window
 
     const string Shortcut = "Ctrl + Alt + W";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Who Did That";
-    static readonly Brush Teal = Paint("#0E7490"), Orange = Paint("#B8421F"), Slate = Paint("#3C4A5E"), Purple = Paint("#6B4FC0");
+    static readonly Brush Blue = Paint("#0A63D6"), Cyan = Paint("#007AA8"), Steel = Paint("#56616F"), Indigo = Paint("#3F4FC2");
     static readonly Dictionary<string, ImageSource?> Icons = [];
     readonly Watcher? _watcher;
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -60,7 +61,8 @@ public partial class MainWindow : Window
     List<Note> _notes = [];
     bool _unread;
     Answer? _said;
-    long _hidden;
+    long _shown;
+    bool _stays;
 
     /// <param name="watcher">Null shows invented examples, for pictures.</param>
     public MainWindow(Watcher? watcher)
@@ -72,23 +74,34 @@ public partial class MainWindow : Window
         Detective.RenderTransform = Hop;
         _timer.Tick += (_, _) => Fill();
         IsVisibleChanged += (_, _) => _timer.IsEnabled = IsVisible;
-        Deactivated += (_, _) => { if (!_asking) Away(); };
+        Deactivated += (_, _) => LostFront();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { Away(); e.Handled = true; } };
         BuildOptions();
+        Maker.Text = T("Crafted by {0}", "M. Husnan");
     }
 
     public enum Page { Answer, List, Options }
 
-    /// <summary>The detective hops up beside the clock. Calling it again while it is there sends it away.</summary>
-    public void ShowNow(bool options)
+    /// <summary>The detective hops up, on the screen where the mouse is.</summary>
+    /// <param name="glance">For the keys: a look that ends with a click elsewhere or the keys again. Opened from an icon it stays, like any app.</param>
+    public void ShowNow(bool options, bool glance)
     {
-        if (IsVisible || Environment.TickCount64 - _hidden < 250) { Away(); return; }
+        bool open = IsVisible && WindowState != WindowState.Minimized;
+        if (glance && open && IsActive) { Away(); return; }
+        _stays = !glance || open && _stays;
+        _shown = Environment.TickCount64;
+        Topmost = true;
+        if (open)
+        {
+            if (Elsewhere) Place(glance);
+            if (options) Turn(Page.Options);
+            Front();
+            return;
+        }
         _said = null;
-        Turn(options ? Page.Options : Page.Answer);
-        var area = SystemParameters.WorkArea;
-        Enlarge(TextSize, area);
-        Left = area.Right - Width;
-        Top = area.Bottom - Height;
+        Turn(options ? Page.Options : glance ? Page.Answer : Page.List);
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Place(glance);
         if (SystemParameters.ClientAreaAnimation)
         {
             Hop.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(115, 0, TimeSpan.FromMilliseconds(340)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } });
@@ -98,8 +111,68 @@ public partial class MainWindow : Window
             });
         }
         Show();
-        Activate();
+        WindowState = WindowState.Normal;
+        Front();
     }
+
+    void Front()
+    {
+        Activate();
+        SetForegroundWindow(new WindowInteropHelper(this).Handle);
+    }
+
+    /// <summary>A button in the taskbar only wakes a window where it is, which can be a screen the user is not looking at.</summary>
+    bool Elsewhere => IsVisible && WindowState != WindowState.Minimized
+        && System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).DeviceName != System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position).DeviceName;
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        Dispatcher.BeginInvoke(() => { if (_stays && !_asking && Elsewhere) Place(false); });
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook((nint h, int m, nint w, nint l, ref bool done) =>
+        {
+            // The taskbar button of an open window puts it away. From another screen the user wants to see it instead.
+            if (m == 0x112 && (w & 0xFFF0) == 0xF020 && _stays && Elsewhere) { Place(false); Front(); done = true; }
+            return 0;
+        });
+    }
+
+    void OnDrag(object s, MouseButtonEventArgs e) { if (_stays && e.ButtonState == MouseButtonState.Pressed) DragMove(); }
+
+    /// <summary>On the screen with the mouse: in the middle, or for the keys in the corner beside the clock.</summary>
+    void Place(bool corner)
+    {
+        var mouse = System.Windows.Forms.Cursor.Position;
+        var area = System.Windows.Forms.Screen.FromPoint(mouse).WorkingArea;
+        nint h = new WindowInteropHelper(this).EnsureHandle();
+        // Moved there first, because each screen can have a scale of its own.
+        SetWindowPos(h, 0, area.Left + area.Width / 2, area.Top + area.Height / 2, 0, 0, 0x15);
+        double scale = GetDpiForWindow(h) / 96.0;
+        Enlarge(TextSize, new Rect(0, 0, area.Width / scale, area.Height / scale));
+        int wide = (int)Math.Round(Width * scale), high = (int)Math.Round(Height * scale);
+        Detective.Margin = new Thickness(0, 0, 27, corner ? -7 : 0);
+        BigPage.MinHeight = corner ? 0 : Math.Min(420, Height * 400 / Width - 150);
+        int left = corner ? area.Right - wide : area.Left + (area.Width - wide) / 2;
+        int top = corner ? area.Bottom - high : area.Top + (area.Height - high) / 2;
+        SetWindowPos(h, 0, left, top, wide, high, 0x14);
+    }
+
+    /// <summary>The menu or the setup that was clicked closes just after the card came. That is no click elsewhere.</summary>
+    void LostFront()
+    {
+        if (_asking || !IsVisible) return;
+        if (Environment.TickCount64 - _shown < 1000) return;
+        if (_stays) Topmost = false; else Away();
+    }
+
+    [DllImport("user32")] static extern bool SetForegroundWindow(nint h);
+    [DllImport("user32")] static extern uint GetDpiForWindow(nint h);
+    [DllImport("user32")] static extern bool SetWindowPos(nint h, nint after, int x, int y, int w, int high, uint flags);
 
     /// <summary>The text size chosen in the accessibility settings of Windows, 1 to 2.25.</summary>
     static double TextSize => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Accessibility", "TextScaleFactor", 100) is int percent ? Math.Clamp(percent / 100.0, 1, 2.25) : 1;
@@ -113,7 +186,7 @@ public partial class MainWindow : Window
         Height = Math.Min(750 * size, area.Height);
     }
 
-    void Away() { if (IsVisible) { Hide(); _hidden = Environment.TickCount64; } }
+    void Away() { if (IsVisible) Hide(); }
 
     protected override void OnClosing(CancelEventArgs e) { if (_dropped) return; e.Cancel = true; Away(); }
 
@@ -129,6 +202,42 @@ public partial class MainWindow : Window
         if (_said is not { } a) return;
         if (_explained) { if (a.SettingsPage != null) Launch(a.SettingsPage, ""); return; }
         Explain();
+    }
+
+    TextBlock? _version;
+    Button? _look;
+    bool _fetching;
+
+    /// <summary>A newer version shows itself as a button on the card and in the options, never as a popup.</summary>
+    public void ShowUpdate()
+    {
+        var newer = (Application.Current as App)?.Newer;
+        UpdateButton.Visibility = newer != null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateButton.Content = newer != null ? T("Update to {0}", newer) : "";
+        _look!.Content = newer != null ? T("Update to {0}", newer) : T("Look now");
+    }
+
+    async void OnUpdate(object s, RoutedEventArgs e)
+    {
+        var app = (App)Application.Current;
+        if (_fetching) return;
+        _fetching = true;
+        _look!.IsEnabled = UpdateButton.IsEnabled = false;
+        if (app.Newer == null) Say(await app.LookForUpdate() ? app.Newer == null ? T("This is the newest version.") : "" : T("GitHub could not be reached."));
+        else
+        {
+            Say(T("Getting the new version. The app then starts again by itself."));
+            if (AnswerPage.IsVisible) { SaysStop.Text = _version!.Text; SaysStop.Visibility = Visibility.Visible; ReadOut(); }
+            if (await app.Update() is { } wrong)
+            {
+                Say("");
+                Tell(T("The update did not work, so this version stays. {0}", wrong));
+            }
+        }
+        _look.IsEnabled = UpdateButton.IsEnabled = true;
+        _fetching = false;
+
+        void Say(string text) => _version!.Text = T("Version {0}", App.Version) + (text.Length > 0 ? "\n" + text : "");
     }
 
     async void OnAllow(object s, RoutedEventArgs e) => await AskExact();
@@ -201,7 +310,7 @@ public partial class MainWindow : Window
         GearButton.ToolTip = options ? T("Back") : T("Options");
         System.Windows.Automation.AutomationProperties.SetName(GearButton, options ? T("Back") : T("Options"));
         if (page == Page.List) Rows.SelectedIndex = -1;
-        if (options) FillBlocked();
+        if (options) { FillBlocked(); Quiet.Visibility = Visibility.Collapsed; }
         Fill();
         // Read out by a screen reader as soon as the card opens.
         System.Windows.Automation.AutomationProperties.SetName(this, page == Page.Answer ? $"{Says.Text} {SaysWhat.Text}" : Heading.Text);
@@ -233,6 +342,8 @@ public partial class MainWindow : Window
             else { if (at != i) _rows.Move(at, i); _rows[i].Take(answers[i]); }
         }
         while (_rows.Count > answers.Count && !hold) _rows.RemoveAt(_rows.Count - 1);
+        Quiet.Text = T("All quiet.") + "\n" + T("Nothing has happened lately.");
+        Quiet.Visibility = Rows.Visibility == Visibility.Visible && _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (open != null && Rows.SelectedItem == null) Rows.SelectedItem = _rows.FirstOrDefault(r => r.Answer.Title == open);
 
         // The answer stays the same while it is being read; newer things go into the list.
@@ -343,6 +454,8 @@ public partial class MainWindow : Window
         Switch(T("Notifications"), T("Only app and time, never the message."), o.Notifications, v => o.Notifications = v);
         Switch(T("Website names"), T("Which site a browser notification came from. The message is still not read."), o.WebsiteNames, v => o.WebsiteNames = v);
         Head(T("App"));
+        Label(T("Theme"));
+        Choose("theme", [("", T("Like Windows")), ("Light", T("Light")), ("Dark", T("Dark"))], o.Theme, v => { o.Theme = v; ((App)Application.Current).UseColors(); });
         CheckBox? key = null;
         key = Switch(T("Open with {0}", Shortcut), "", o.Shortcut, v =>
         {
@@ -358,6 +471,17 @@ public partial class MainWindow : Window
                 using var w = Registry.CurrentUser.CreateSubKey(RunKey);
                 if (v) w.SetValue(RunName, $"\"{Environment.ProcessPath}\" --quiet"); else w.DeleteValue(RunName, false);
             });
+        Switch(T("Look for updates"), T("Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet."), o.Updates, v => o.Updates = v);
+        var about = new DockPanel { Margin = new(0, 5, 0, 6) };
+        _look = new Button { Style = (Style)Resources["Pill"], VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 0, 0) };
+        _look.Click += OnUpdate;
+        DockPanel.SetDock(_look, Dock.Right);
+        about.Children.Add(_look);
+        _version = new TextBlock { Text = T("Version {0}", App.Version), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        _version.SetResourceReference(ForegroundProperty, "Text");
+        about.Children.Add(_version);
+        Switches.Children.Add(about);
+        ShowUpdate();
         var pick = new ComboBox { ItemsSource = Languages.Select(l => l.Name).ToList(), SelectedIndex = Array.FindIndex(Languages, l => l.Code == Words.Language), MinWidth = 120 };
         System.Windows.Automation.AutomationProperties.SetName(pick, T("Language"));
         // With the list open, the keys only go through it. The language changes when one is chosen.
@@ -373,14 +497,26 @@ public partial class MainWindow : Window
         line.Children.Add(label);
         Switches.Children.Add(line);
         Head(T("Remember the last"));
+        Choose("minutes", new[] { 5, 10, 30, 60 }.Select(m => (m, T("{0} min", m))), o.Minutes, v => o.Minutes = v);
+    }
+
+    void Choose<V>(string group, IEnumerable<(V Value, string Text)> all, V now, Action<V> set)
+    {
         var row = new WrapPanel();
-        foreach (int m in new[] { 5, 10, 30, 60 })
+        foreach (var (value, text) in all)
         {
-            var c = new RadioButton { Content = T("{0} min", m), IsChecked = o.Minutes == m, GroupName = "minutes", Style = (Style)Resources["Choice"] };
-            c.Checked += (_, _) => { o.Minutes = m; Save(); };
+            var c = new RadioButton { Content = text, IsChecked = Equals(value, now), GroupName = group, Style = (Style)Resources["Choice"] };
+            c.Checked += (_, _) => { set(value); Save(); };
             row.Children.Add(c);
         }
         Switches.Children.Add(row);
+    }
+
+    void Label(string text)
+    {
+        var t = new TextBlock { Text = text, Margin = new(0, 5, 0, 5) };
+        t.SetResourceReference(ForegroundProperty, "Text");
+        Switches.Children.Add(t);
     }
 
     void Head(string text, Panel? into = null)

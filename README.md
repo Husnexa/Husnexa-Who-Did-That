@@ -8,7 +8,7 @@
 
 ![Windows 10 and 11, x64](https://img.shields.io/badge/Windows-10%20%7C%2011%20(x64)-3B82F6)
 ![.NET 8 WPF](https://img.shields.io/badge/.NET-8%20WPF-8B5CF6)
-[![Latest version](https://img.shields.io/github/v/release/Husnexa/Who-Did-That?label=version&color=F59E0B)](https://github.com/Husnexa/Who-Did-That/releases/latest)
+[![Latest version](https://img.shields.io/github/v/release/Husnexa/Who-Did-That?label=version&color=0A63D6)](https://github.com/Husnexa/Who-Did-That/releases/latest)
 [![Build](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
 
@@ -30,12 +30,14 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.1.0.exe
+Get-FileHash .\WhoDidThat-Setup-1.2.0.exe
 ```
 
 ## How it works
 
-The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W** or click the detective. He says who it was, "Stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app.
+The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W**. He says who it was, "Stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app.
+
+**Opened from its icon,** the app shows the whole list of the last minutes in the middle of the screen you are on, has a place in the taskbar and stays until you close it. With the keys it is only a quick look in the corner, gone with the next click elsewhere.
 
 **Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch under Options > Blocked.
 
@@ -61,11 +63,13 @@ When a helper such as PowerShell did it, the answer also names the program behin
 
 Every one of these has its own switch in the options, and so do the shortcut and the start with Windows. The setup asks about the start with Windows.
 
+**Theme and updates.** Light, dark, or like Windows. When a new version is out, the app shows an "Update to …" button; one press fetches it, checks it against its checksum and puts it in place. Versions before 1.2.0 have no such button, so get this one by hand once.
+
 ## Pictures
 
 | A window | A "ting" | What happened earlier | Options |
 |---|---|---|---|
-| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="205"> | <img src="docs/images/ting.png" alt="The detective says: It was Example Mail. It made Windows play a sound." width="205"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="205"> | <img src="docs/images/options.png" alt="A switch for everything the app watches" width="205"> |
+| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="205"> | <img src="docs/images/ting.png" alt="The detective says: It was Example Mail. It made Windows play a sound." width="205"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="205"> | <img src="docs/images/options.png" alt="Options: theme, updates, language and a switch for everything the app watches" width="205"> |
 
 The pictures and the demo show invented events. The desktop in the demo is drawn, the card is the real one.
 
@@ -88,7 +92,7 @@ In a live test on one PC, eight test programs each made one such sound for the f
 
 ## Privacy
 
-- **Nothing leaves your PC.** No account, no telemetry, no update check; the app never uses the internet.
+- **Nothing about you leaves your PC.** No account, no telemetry. The app uses the internet for one thing only: after each start and once a day it asks GitHub for the number of the newest version. You can switch that off under Options, and a new version is only fetched when you press the button.
 - **No sound and no picture is recorded.** For sounds the app reads the loudness meter that Windows keeps for each program.
 - **What you type is never seen.** There is no keyboard hook. To tell your own actions from those of a program, the app asks Windows only about the mouse buttons and the keys Alt, Win, Tab and Enter.
 - **Messages are not read.** From the notification list of Windows it takes the app and the time. For a browser it also takes the address of the website, nothing else; "Website names" switches that off.

@@ -98,5 +98,19 @@
   "Exact names for sounds of Windows": "Windows 声音的确切来源",
   "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "不靠猜测，第一次响起就能确定。每次启动本应用后，Windows 都会请求您的许可。",
   "Allow exact names": "允许确切来源",
-  "Windows did not give the permission, so exact names stay off.": "未获得 Windows 的许可，因此确切来源保持关闭。"
+  "Windows did not give the permission, so exact names stay off.": "未获得 Windows 的许可，因此确切来源保持关闭。",
+  "Crafted by {0}": "由 {0} 制作",
+  "Theme": "主题",
+  "Like Windows": "跟随 Windows",
+  "Light": "浅色",
+  "Dark": "深色",
+  "Look for updates": "检查更新",
+  "Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet.": "每次启动后以及每天一次向 GitHub 查询最新版本号。除此之外不使用互联网。",
+  "Version {0}": "版本 {0}",
+  "Look now": "立即检查",
+  "Update to {0}": "更新到 {0}",
+  "This is the newest version.": "这是最新版本。",
+  "GitHub could not be reached.": "无法连接 GitHub。",
+  "Getting the new version. The app then starts again by itself.": "正在获取新版本，随后应用会自动重新启动。",
+  "The update did not work, so this version stays. {0}": "更新未成功，将保留当前版本。{0}"
 }

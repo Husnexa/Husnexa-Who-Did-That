@@ -16,6 +16,10 @@ public sealed class Options
     /// <summary>Reads one more field of browser notifications, the address of the website.</summary>
     public bool WebsiteNames { get; set; } = true;
     public bool Shortcut { get; set; } = true;
+    /// <summary>"Light" or "Dark". Empty follows Windows.</summary>
+    public string Theme { get; set; } = "";
+    /// <summary>Asks the releases page for a newer version, the only time the app uses the internet.</summary>
+    public bool Updates { get; set; } = true;
     /// <summary>Empty follows Windows.</summary>
     public string Language { get; set; } = "";
     public int Minutes { get; set; } = 10;
