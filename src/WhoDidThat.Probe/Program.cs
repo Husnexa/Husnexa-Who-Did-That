@@ -11,10 +11,22 @@ return args.FirstOrDefault() switch
     "cost" => Cost(),
     "timing" => Timing(),
     "taps" => Taps(),
+    "calls" => Calls(args[1], int.Parse(args[2]), int.Parse(args[3])),
+    "exact" => Exact.Run(args.ElementAtOrDefault(1)),
+    ExactNames.Argument => Exact.Listen(args[1]),
     "ting" => Ting.Run(args.ElementAtOrDefault(1)),
     "trial" => new Trial().Run(args.ElementAtOrDefault(1)),
     _ => Usage(),
 };
+
+// Judges a recorded file: calls <file> <pid of the player> <pid of the sound service>
+static int Calls(string file, int player, int service)
+{
+    var judge = new AskerJudge((pid, time, asked) => Console.WriteLine($"{DateTime.FromFileTime(time):HH:mm:ss.fff}  {pid}  {(asked ? "asked the player" : "began to play itself")}")) { Player = player, SoundService = service };
+    using var trace = new CallTrace(judge, file);
+    trace.Run();
+    return 0;
+}
 
 static int Usage() { Console.WriteLine("listen [seconds] | trial [sound | console | windows | choice | logic | block] | ting"); return 1; }
 
@@ -208,6 +220,8 @@ static class Acts
                 else if (arg == "beep") MessageBeep(0x40);
                 Thread.Sleep(1500);
                 break;
+            case "once": Thread.Sleep(700); PlaySystem("SystemAsterisk", 0, 0x10000 | 0x200000); Thread.Sleep(800); break;
+            case "later": Thread.Sleep(400); MessageBeep(0x10); Thread.Sleep(1500); break;
             case "beep": MessageBeep(0x40); Thread.Sleep(1500); break;
         }
         return 0;
@@ -396,6 +410,31 @@ sealed class Trial
         bool blamed = false;
         for (int i = 0; i < 6; i++) blamed |= guess.Ring(now.AddSeconds(i * 5), true, Parts(40 + i), new HashSet<int>())[0].CanBeNamed;
         Check("a program that wakes at every sound with changing parts is not blamed", !blamed);
+        // The record of Windows: 70 asks for a sound, 80 calls for something else and is answered at once, 90 does so meanwhile.
+        var told = new List<int>();
+        var judge = new AskerJudge((pid, _, _) => told.Add(pid)) { Player = 50, SoundService = 60 };
+        void Call(uint id, int from, int to, int thread, long at) { judge.Sent(id, from, from * 10, at); judge.Received(id, to, thread, at + 100); }
+        Call(1, 80, 50, 501, 1000); Call(2, 50, 80, 800, 2000); judge.Sent(3, 50, 501, 2500);
+        Call(4, 60, 50, 502, 4000);
+        Check("a call that has nothing to do with sound blames nobody", told.Count == 0);
+        Call(5, 70, 50, 501, 10_000);
+        Call(6, 90, 50, 503, 11_000); judge.Sent(7, 50, 503, 11_500);
+        Call(8, 50, 60, 600, 20_000); Call(9, 60, 50, 502, 21_000);
+        Check("who asked Windows' player for a sound is found at once, and once", told is [70]);
+        Call(10, 70, 50, 501, 30_000); Call(11, 50, 60, 600, 30_000_000);
+        Check("an old call is not taken for the sound", told.Count == 1);
+        told.Clear();
+        for (int i = 0; i < 60; i++) Call(100, 71, 60, 600, 100_000_000 + i * 200_000);
+        Check("a volume control that calls the sound service all the time is not taken for a sound", told.Count == 0);
+        for (int i = 0; i < 40; i++) Call(100, 72, 60, 600, 200_000_000 + i * 5_000);
+        Check("a program that begins to play by itself is noticed, once", told is [72]);
+        Check("a sound belongs to what was asked just before it", Watcher.Fits(now, now.AddMilliseconds(60)) && Watcher.Fits(now, now.AddMilliseconds(700)) && !Watcher.Fits(now, now.AddSeconds(2)) && !Watcher.Fits(now, now.AddMilliseconds(-200)));
+        Answer Ting(ProcessFacts? asker, params Note[] beside) => Answers.Make([H(Kind.SystemSound, 0) with { Who = asker }], beside, new Options { Notifications = false }, _w.Processes, x => x)[0];
+        Check("an exact name is said without probably", Ting(who).Spoken.Who == "It was Ad Program." && Ting(null).Certainty == Certainty.None);
+        var shell = who with { Path = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\explorer.exe" };
+        Check("a notification beside the sound counts only when Windows itself asked", Ting(who, new Note("Mail", now, null)).Who == "Ad Program" && Ting(shell, new Note("Mail", now, null)).Who == "Mail");
+        using (var none = new Watcher { ListenWith = @"C:\none\none.exe" }) Check("without the permission exact names stay off", !none.Exact.Start() && !none.Exact.On && !none.Exact.Asking);
+        Check("exact names are off until the user wants them", !new Options().ExactNames);
         var advert = new Happening(now, Kind.WindowOpened, new(5, 1, now, "ad.exe", @"C:\Ad\ad.exe", "", "Ad"), "") { Class = "Card", Title = "5 new offers", Width = 300, Height = 160, Uninvited = true };
         Check("a window of a browser or of Windows cannot be blocked", Blocks.ForWindow(advert, null) != null
             && Blocks.ForWindow(advert with { Who = advert.Who! with { Exe = "chrome.exe" } }, null) == null
@@ -755,5 +794,59 @@ static class Ting
         }
         Console.WriteLine("total: " + string.Join(", ", said.Select(x => $"{x.Key} {x.Value}")));
         return 0;
+    }
+}
+
+/// <summary>The exact names, live: ordinary programs ask Windows for a sound, each for the first time. Windows asks for the permission once.</summary>
+static class Exact
+{
+    static readonly string Calls = Path.Combine(AppContext.BaseDirectory, "calls.etl");
+
+    /// <summary>With an empty file "record-calls" beside the test program, the calls are also kept for "calls".</summary>
+    public static int Listen(string id)
+    {
+        bool keep = File.Exists(Path.Combine(AppContext.BaseDirectory, "record-calls"));
+        void Log(string a) { using var p = Process.Start(new ProcessStartInfo("logman.exe", a) { CreateNoWindow = true })!; p.WaitForExit(); }
+        if (keep) Log($"start \"NT Kernel Logger\" -p \"Windows Kernel Trace\" (process,alpc) -o \"{Calls}\" -nb 64 256 -bs 512 -ets");
+        int result = ExactNames.Listen(id);
+        if (keep) Log("stop \"NT Kernel Logger\" -ets");
+        return result;
+    }
+
+    public static int Run(string? exe)
+    {
+        using var w = new Watcher { ListenWith = exe };
+        w.Start();
+        Console.WriteLine($"player {ExactNames.Player()}, sound service {ExactNames.SoundService()}");
+        var clock = Stopwatch.StartNew();
+        if (!w.Exact.Start()) { Console.WriteLine("no permission"); return 1; }
+        Console.WriteLine($"listening after {clock.ElapsedMilliseconds} ms");
+        Thread.Sleep(1500);
+        string me = Environment.ProcessPath!;
+        const string shell = "-NoProfile -Command \"Start-Sleep -m 700; [Media.SystemSounds]::Asterisk.Play(); Start-Sleep -m 1200\"";
+        int right = 0, all = 0;
+        void Try(string name, params (string Exe, string Arguments)[] programs)
+        {
+            var from = DateTime.Now;
+            var started = programs.Select(x => Process.Start(new ProcessStartInfo(x.Exe, x.Arguments) { CreateNoWindow = true })!).ToList();
+            foreach (var p in started) p.WaitForExit(15000);
+            Thread.Sleep(1600);
+            var heard = w.Since(from).Where(h => h.Kind == Kind.SystemSound).ToList();
+            var answers = Answers.Make(heard, [], new Options(), w.Processes, x => x);
+            bool ok = heard.Count > 0 && heard.All(h => h.Who != null && started.Any(p => p.Id == h.Who.Pid || p.Id == h.Who.ParentPid)) && answers.All(a => a.Certainty == Certainty.Sure || a.Certainty == Certainty.Probable && name.StartsWith("plays")) && (programs.Length == 1 || heard.Select(h => h.Who!.Pid).Distinct().Count() == programs.Length);
+            all++;
+            if (ok) right++;
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {name}: {string.Join(" | ", answers.Select(a => $"{a.Spoken.Who} {a.Spoken.What} x{a.Times}"))} [{string.Join(", ", heard.Select(h => $"{h.Who?.Exe}:{h.Who?.Pid}"))}] expected {string.Join(", ", started.Select(p => p.Id))}");
+        }
+        for (int i = 0; i < 3; i++) Try("beep of a new program", (me, "act beep"));
+        Try("PowerShell", ("powershell.exe", shell));
+        Try("two programs, one right after the other", (me, "act beep"), (me, "act later"));
+        for (int i = 0; i < 2; i++) Try("plays it by itself as a sound of Windows", (me, "act once"));
+        foreach (string name in new[] { "WhoDidThat", "WhoDidThat.Probe" })
+            foreach (var p in Process.GetProcessesByName(name))
+                using (p) try { if (p.Id != Environment.ProcessId) Console.WriteLine($"listener {p.Id}: {p.WorkingSet64 / 1048576} MB, {p.TotalProcessorTime.TotalMilliseconds:0} ms of processor in {clock.Elapsed.TotalSeconds:0} s"); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Console.WriteLine($"listener {p.Id}: {p.WorkingSet64 / 1048576} MB"); }
+        w.Exact.Dispose();
+        Console.WriteLine($"{right} of {all} right; still running: {string.Join(", ", new[] { "WhoDidThat", "WhoDidThat.Probe" }.SelectMany(Process.GetProcessesByName).Where(p => p.Id != Environment.ProcessId).Select(p => p.Id))}");
+        return right == all ? 0 : 1;
     }
 }

@@ -131,6 +131,29 @@ public partial class MainWindow : Window
         Explain();
     }
 
+    async void OnAllow(object s, RoutedEventArgs e) => await AskExact();
+
+    CheckBox? _exact;
+
+    /// <summary>Windows asks the user, which takes as long as it takes. The card stays open meanwhile.</summary>
+    async Task AskExact()
+    {
+        if (_watcher is not { } w || w.Exact.Asking) return;
+        AllowButton.IsEnabled = false;
+        _asking = true;
+        bool on = await Task.Run(w.Exact.Start);
+        _asking = false;
+        AllowButton.IsEnabled = true;
+        // Switched off again while Windows was asking.
+        if (!App.Options.ExactNames) { w.Exact.Stop(); return; }
+        if (!on)
+        {
+            _exact!.IsChecked = false;
+            Tell(T("Windows did not give the permission, so exact names stay off."));
+        }
+        Fill();
+    }
+
     bool IsBlocked(Block? b) => b != null && _watcher?.Blocks.IsOn(b) == true;
 
     void OnBlockSaid(object s, RoutedEventArgs e)
@@ -216,6 +239,7 @@ public partial class MainWindow : Window
         bool first = _said == null;
         _said ??= answers.FirstOrDefault();
         Detective.Sleep(_said == null);
+        AllowButton.Visibility = _watcher != null && o.WindowsSounds && o.ExactNames && !_watcher.Exact.On ? Visibility.Visible : Visibility.Collapsed;
         EarlierButton.Visibility = answers.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         OptionsButton.Visibility = answers.Count > 1 ? Visibility.Collapsed : Visibility.Visible;
         if (_said == null)
@@ -308,6 +332,11 @@ public partial class MainWindow : Window
         Head(T("Watch for"));
         Switch(T("Sounds of programs"), "", o.Sounds, v => o.Sounds = v);
         Switch(T("Sounds of Windows"), T("The answer can be a guess."), o.WindowsSounds, v => o.WindowsSounds = v);
+        _exact = Switch(T("Exact names for sounds of Windows"), T("No guess, already at the first sound. Windows asks for your permission after each start of the app."), o.ExactNames, v =>
+        {
+            o.ExactNames = v;
+            if (v) _ = AskExact(); else _watcher?.Exact.Stop();
+        });
         Switch(T("Windows that flash and vanish"), "", o.VanishedWindows, v => o.VanishedWindows = v);
         Switch(T("Programs that jump to the front"), "", o.FocusTaken, v => o.FocusTaken = v);
         Switch(T("Windows and adverts that pop up"), "", o.Popups, v => o.Popups = v);

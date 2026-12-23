@@ -28,11 +28,15 @@ static class Examples
         new(Now.AddMinutes(-7), "Windows", T("played a sound for some program"), T("Awake at that moment: {0}. If the sound comes again, the answer gets better.", "Mail, Calendar"), "", null, "ms-settings:sound") { Kind = Kind.SystemSound, Certainty = Certainty.None },
     ];
 
+    /// <summary>A sound of Windows whose exact name is known.</summary>
+    public static Answer Ting { get; } = new(Now.AddSeconds(-3), "Example Mail", T("made Windows play a sound"), "", T("Look in the settings of {0}.", "Example Mail"), null, "ms-settings:sound") { Kind = Kind.SystemSound, Block = new() { Kind = BlockKind.WindowsSounds, Name = "Windows" } };
+
     /// <summary>Draws the card into a file without opening it on the screen.</summary>
     public static void Picture(string file, string page, bool dark, bool large)
     {
         if (page == "empty") List = [];
         if (page == "unsure") List = [List[^1]];
+        if (page == "ting") List = [Ting, List[^1]];
         var w = new MainWindow(null);
         if (large) w.Enlarge(2.25, new(0, 0, 1920, 1040));
         w.Turn(page switch { "list" => MainWindow.Page.List, "options" => MainWindow.Page.Options, _ => MainWindow.Page.Answer });

@@ -108,6 +108,7 @@
             <WrapPanel x:Name="Buttons" Margin="0,13,0,0">
               <Button x:Name="StopButton" Style="{StaticResource MainPill}" Margin="0,0,7,0" Click="OnStop"/>
               <Button x:Name="BlockButton" Style="{StaticResource Pill}" Margin="0,0,7,0" Click="OnBlockSaid"/>
+              <Button x:Name="AllowButton" Style="{StaticResource Pill}" Content="{me:T 'Allow exact names'}" Margin="0,0,7,0" Visibility="Collapsed" Click="OnAllow"/>
               <Button x:Name="EarlierButton" Style="{StaticResource Pill}" Content="{me:T 'Earlier'}" Margin="0,0,7,0" Click="OnEarlier"/>
               <Button x:Name="OptionsButton" Style="{StaticResource Pill}" Content="{me:T 'Options'}" Click="OnGear"/>
             </WrapPanel>

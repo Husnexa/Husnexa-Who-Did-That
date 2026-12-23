@@ -94,5 +94,9 @@
   "Windows could not open it: {0}": "Windows 无法打开：{0}",
   "Another program already uses {0}.": "另一个程序已在使用 {0}。",
   "Nothing is being watched. Switch something on in the options.": "目前没有监视任何内容。请在选项中打开一项。",
-  "The notifications of Windows could not be read, so one may be missing.": "无法读取 Windows 的通知，因此可能缺少某一条。"
+  "The notifications of Windows could not be read, so one may be missing.": "无法读取 Windows 的通知，因此可能缺少某一条。",
+  "Exact names for sounds of Windows": "Windows 声音的确切来源",
+  "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "不靠猜测，第一次响起就能确定。每次启动本应用后，Windows 都会请求您的许可。",
+  "Allow exact names": "允许确切来源",
+  "Windows did not give the permission, so exact names stay off.": "未获得 Windows 的许可，因此确切来源保持关闭。"
 }

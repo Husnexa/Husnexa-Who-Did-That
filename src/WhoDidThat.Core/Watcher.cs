@@ -18,6 +18,10 @@ public sealed class Watcher : IDisposable
     public event Action<Happening>? Happened;
 
     public Blocks Blocks { get; }
+    public ExactNames Exact { get; }
+
+    /// <summary>Another program file for <see cref="Exact"/>, for tests. Normally the app itself.</summary>
+    public string? ListenWith { init => Exact.Program = value ?? Exact.Program; }
     Thread? _sound;
 
     /// <param name="save">Called whenever something about the blocks has to be remembered.</param>
@@ -27,6 +31,7 @@ public sealed class Watcher : IDisposable
         Windows = new(Processes, Choice, Add, Named, Blocks);
         Sounds = new(Processes, Add, Blocks);
         Blocks.SoundsChanged += Sounds.LookAgain;
+        Exact = new(Asked);
         Sounds.SystemStarts += () => _early = LookNow(DateTime.Now, false);
     }
 
@@ -110,13 +115,58 @@ public sealed class Watcher : IDisposable
                 if (_list[i].Window == window && !_list[i].Sure) _list[i] = _list[i] with { Who = who, Sure = true };
     }
 
+    readonly List<(ProcessFacts Who, DateTime Time, bool Player)> _asked = [];
+
+    /// <summary>
+    /// Windows' own record says who asked its player for a sound. It can come before or after the sound was heard. A sound
+    /// that nobody heard, because it was silent, stays without an entry.
+    /// </summary>
+    /// <param name="player">False when the program opened the sound service itself, which it may also do for a sound of its own.</param>
+    void Asked(int pid, DateTime time, bool player)
+    {
+        if (pid == Environment.ProcessId || Processes.Find(pid) is not { } who || Processes.IsPartOfSound(who)) return;
+        // Services of Windows take part in every sound.
+        if (!player && who.Exe.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase)) return;
+        lock (_list)
+        {
+            _asked.RemoveAll(a => time - a.Time > TimeSpan.FromSeconds(10));
+            _asked.Add((who, time, player));
+            for (int i = _list.Count - 1; i >= 0 && _list[i].Time > time.AddSeconds(-1); i--)
+                if (_list[i].Kind == Kind.SystemSound && (_list[i].Who == null || !_list[i].Sure)) _list[i] = WithAsker(_list[i]);
+        }
+        if (player) Task.Delay(1500).ContinueWith(_ => Second(who, time));
+    }
+
+    /// <summary>One sound right after another is heard as a single long one. The record still tells them apart.</summary>
+    void Second(ProcessFacts who, DateTime time)
+    {
+        lock (_list)
+        {
+            if (_list.Exists(h => h.Kind == Kind.SystemSound && h.Who == who && Fits(time, h.Time))) return;
+            if (!_list.Exists(h => h.Kind == Kind.SystemSound && h.Who != null && h.Who != who && h.Time <= time.AddSeconds(1.2) && time - h.Time < TimeSpan.FromSeconds(1.5))) return;
+        }
+        Add(new(time, Kind.SystemSound, who, "asked during another sound"));
+    }
+
+    Happening WithAsker(Happening h)
+    {
+        var near = _asked.Where(a => Fits(a.Time, h.Time)).ToList();
+        if (near.Exists(a => a.Player)) return h with { Who = near.Where(a => a.Player).MaxBy(a => a.Time).Who, Sure = true };
+        // Nobody asked the player, and exactly one program began to play by itself.
+        return near.Select(a => a.Who).Distinct().Count() == 1 ? h with { Who = near[0].Who, Sure = false } : h;
+    }
+
+    /// <summary>Asked first, heard a little later. A speaker that has to wake up takes longer.</summary>
+    public static bool Fits(DateTime asked, DateTime heard) => (heard - asked).TotalMilliseconds is > -30 and < 1200;
+
     void Add(Happening h)
     {
-        if (h.Kind == Kind.SystemSound) h = WithSuspects(h);
+        if (h.Kind == Kind.SystemSound && h.Who == null) h = WithSuspects(h);
         // A sound whose program is known teaches which others wake up at every sound.
         else if (h.Kind == Kind.Sound && LookNow(h.Time, false) is { } look) Suspects.Known(h.Who?.Pid ?? 0, look.Traces);
         lock (_list)
         {
+            if (h.Kind == Kind.SystemSound && h.Who == null) h = WithAsker(h);
             _list.Add(h);
             _list.RemoveAll(x => h.Time - x.Time > TimeSpan.FromMinutes(65));
             if (_list.Count > 2000) _list.RemoveRange(0, 500);
@@ -136,6 +186,7 @@ public sealed class Watcher : IDisposable
     public void Dispose()
     {
         _stop.Cancel();
+        Exact.Dispose();
         Blocks.Rest();
         _sound?.Join(3000);
         if (_pumpThread != 0) PostThreadMessage(_pumpThread, 0x12, 0, 0);

@@ -7,6 +7,8 @@ public sealed class Options
 {
     public bool Sounds { get; set; } = true;
     public bool WindowsSounds { get; set; } = true;
+    /// <summary>The exact name behind a sound of Windows. Needs a permission of Windows, so it is off until the user wants it.</summary>
+    public bool ExactNames { get; set; }
     public bool VanishedWindows { get; set; } = true;
     public bool FocusTaken { get; set; } = true;
     public bool Popups { get; set; } = true;

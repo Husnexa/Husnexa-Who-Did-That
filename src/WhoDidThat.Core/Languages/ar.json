@@ -94,5 +94,9 @@
   "Windows could not open it: {0}": "تعذّر على ويندوز فتحه: {0}",
   "Another program already uses {0}.": "يستخدم برنامج آخر {0} بالفعل.",
   "Nothing is being watched. Switch something on in the options.": "لا تتم مراقبة أي شيء. شغّل شيئًا من الخيارات.",
-  "The notifications of Windows could not be read, so one may be missing.": "تعذرت قراءة إشعارات ويندوز، لذلك قد يكون أحدها ناقصًا."
+  "The notifications of Windows could not be read, so one may be missing.": "تعذرت قراءة إشعارات ويندوز، لذلك قد يكون أحدها ناقصًا.",
+  "Exact names for sounds of Windows": "أسماء مؤكدة لأصوات ويندوز",
+  "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "بلا تخمين، من أول صوت. يطلب ويندوز إذنك بعد كل تشغيل للتطبيق.",
+  "Allow exact names": "السماح بالأسماء المؤكدة",
+  "Windows did not give the permission, so exact names stay off.": "لم يمنح ويندوز الإذن، لذا تبقى الأسماء المؤكدة متوقفة."
 }

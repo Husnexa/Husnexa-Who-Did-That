@@ -94,5 +94,9 @@
   "Windows could not open it: {0}": "Windows n’a pas pu l’ouvrir : {0}",
   "Another program already uses {0}.": "Un autre programme utilise déjà {0}.",
   "Nothing is being watched. Switch something on in the options.": "Rien n'est surveillé. Activez quelque chose dans les options.",
-  "The notifications of Windows could not be read, so one may be missing.": "Les notifications de Windows n'ont pas pu être lues, il peut donc en manquer une."
+  "The notifications of Windows could not be read, so one may be missing.": "Les notifications de Windows n'ont pas pu être lues, il peut donc en manquer une.",
+  "Exact names for sounds of Windows": "Noms exacts pour les sons de Windows",
+  "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "Sans deviner, dès le premier son. Windows demande votre autorisation après chaque démarrage de l'application.",
+  "Allow exact names": "Autoriser les noms exacts",
+  "Windows did not give the permission, so exact names stay off.": "Windows n'a pas donné l'autorisation, les noms exacts restent donc désactivés."
 }

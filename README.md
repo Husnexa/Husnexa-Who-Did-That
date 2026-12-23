@@ -12,9 +12,9 @@
 [![Build](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Husnexa/Who-Did-That/actions/workflows/build.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
 
-<img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on" width="900">
+<img src="docs/images/demo.gif" alt="Demo: an advert opens by itself, Ctrl + Alt + W brings a small detective who names the program, Block closes the window from then on. Then Windows plays a ting, and he names the program behind it" width="900">
 
-**[Download for Windows](https://github.com/Husnexa/Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [What is new](CHANGELOG.md)
+**[Download for Windows](https://github.com/Husnexa/Who-Did-That/releases/latest)** · [What it finds](#what-it-finds) · [Pictures](#pictures) · [Exact names](#exact-names-for-the-ting) · [What it cannot know](#what-it-cannot-know) · [Privacy](#privacy) · [Support](#support) · [What is new](CHANGELOG.md)
 
 </div>
 
@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.0.0.exe
+Get-FileHash .\WhoDidThat-Setup-1.1.0.exe
 ```
 
 ## How it works
@@ -51,7 +51,7 @@ Blocks work while the app runs. When you end or uninstall it, sounds and hidden 
 ## What it finds
 
 - **Sounds:** which program just made a sound.
-- **The "ting" of Windows:** which program asked for it, as far as that can be known (see below).
+- **The "ting" of Windows:** which program asked for it, as a good guess, or exactly if you allow it (see below).
 - **Windows that flash and vanish:** also black command windows, with the program that ran inside and the one that started it.
 - **Programs that jump to the front** while you do something else.
 - **Windows and adverts that open by themselves.** Windows you opened with a click or a key are left out.
@@ -63,15 +63,25 @@ Every one of these has its own switch in the options, and so do the shortcut and
 
 ## Pictures
 
-| The answer | What happened earlier | Options |
-|---|---|---|
-| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="260"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="260"> | <img src="docs/images/options.png" alt="A switch for everything the app watches" width="260"> |
+| A window | A "ting" | What happened earlier | Options |
+|---|---|---|---|
+| <img src="docs/images/answer.png" alt="A small detective says: It was Paint. It opened a window by itself, in front of the others." width="205"> | <img src="docs/images/ting.png" alt="The detective says: It was Example Mail. It made Windows play a sound." width="205"> | <img src="docs/images/list-dark.png" alt="List of what happened in the last minutes, dark theme" width="205"> | <img src="docs/images/options.png" alt="A switch for everything the app watches" width="205"> |
 
 The pictures and the demo show invented events. The desktop in the demo is drawn, the card is the real one.
 
+## Exact names for the "ting"
+
+Windows does keep a record of who called whom, but only an administrator may read it. Switch on **Options > Exact names for sounds of Windows**, and Windows asks for your permission. From then on the first ting already has its name: "It was …" instead of a guess. If a program plays a sound of Windows by itself, the app says "probably".
+
+- It is off until you switch it on. The app itself never gets administrator rights.
+- With your permission a second, small copy of the app listens to that record. It sees which program called which, never what they said, writes nothing to disk, and hands the app only a process number, a time and which of the two cases it was.
+- That copy ends with the app, so after each start of the app you give the permission again, with "Allow exact names" on the card. Nothing with administrator rights stays behind on your PC.
+
+In a live test on one PC, eight test programs each made one such sound for the first time, two of them almost together. All eight got the right name, six as certain and the two that played it by themselves as "probably".
+
 ## What it cannot know
 
-- **The very first lone "ting".** Windows plays its own sounds for other programs and does not say for whom. If a notification or a new window came with it, the answer is clear. If not, the app compares which programs were awake at that very moment with how often each is awake anyway. The first time it says "I am not sure yet" or "Maybe it was …"; when the same program does it again, it says "probably". This version was checked on two recordings with 48 such sounds from twelve test programs on a busy PC. It named the right one at 35 of the 36 sounds after the first, said "Maybe" with the right name at the other, and named no wrong one. One of the two recordings had also been used to improve the guess. In the first minute after its start the app is more careful.
+- **The first lone "ting", unless you allow exact names.** Windows plays its own sounds for other programs and does not tell normal apps for whom. Without the permission below, the app compares which programs were awake at that moment with how often each is awake anyway. The first time it says "I am not sure yet" or "Maybe it was …"; when the same program does it again, it says "probably". On two recordings with 48 such sounds from twelve test programs it named the right one at 35 of the 36 sounds after the first, said "Maybe" with the right name at the other, and named no wrong one. One of the two recordings had also been used to improve the guess.
 - **Right after your own click.** When a program opens a window or comes forward within 0.7 seconds of your click in another one, nobody can tell whether you wanted that. The app then names it and says just what it saw: "It opened a window right after your click."
 - **Before the app was running.** It only knows what happened while it was open.
 - So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Who-Did-That/issues/new).
@@ -83,7 +93,7 @@ The pictures and the demo show invented events. The desktop in the demo is drawn
 - **What you type is never seen.** There is no keyboard hook. To tell your own actions from those of a program, the app asks Windows only about the mouse buttons and the keys Alt, Win, Tab and Enter.
 - **Messages are not read.** From the notification list of Windows it takes the app and the time. For a browser it also takes the address of the website, nothing else; "Website names" switches that off.
 - **It forgets.** Events stay in memory for about an hour at most and are gone when the app closes; you choose whether the list shows the last 5, 10, 30 or 60 minutes. Only your options are saved, in `%LOCALAPPDATA%\Who Did That`.
-- **No administrator rights, no driver.**
+- **No driver, and no administrator rights unless you allow exact names for the "ting".**
 
 ## Languages
 
@@ -105,7 +115,11 @@ dotnet run --project src\WhoDidThat.Probe -c Release -- trial logic   # quick ch
 | `src/WhoDidThat.Core` | Watching sounds, windows, notifications and processes, and turning them into sentences. No packages. |
 | `src/WhoDidThat.Core/Languages` | The texts of the seven other languages, one file each |
 | `src/WhoDidThat` | The WPF app |
-| `src/WhoDidThat.Probe` | A test program that beeps, flashes windows and steals the focus on purpose, and checks what the app says about it (`trial sound`, `console`, `windows`, `choice`, `popup`, and `ting`) |
+| `src/WhoDidThat.Probe` | A test program that beeps, flashes windows and steals the focus on purpose, and checks what the app says about it (`trial sound`, `console`, `windows`, `choice`, `popup`, `ting` and `exact`) |
+
+## Support
+
+Questions, problems, ideas or a better translation: email **[support@husnexa.pk](mailto:support@husnexa.pk)** or [open an issue](https://github.com/Husnexa/Who-Did-That/issues).
 
 ## License
 

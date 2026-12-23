@@ -94,10 +94,13 @@ public static class Answers
     {
         const string page = "ms-settings:sound";
         var (name, why) = SystemSoundSource.Find(h.Time, notes, seen);
-        if (name != null)
+        // What came beside the sound is only a guess; who asked Windows for it is not. Windows itself asks for notifications.
+        if (name != null && (h.Who == null || why == "notification" && IsWindows(h.Who)))
             return why == "notification"
                 ? new(h.Time, appName(name), T("made Windows play a sound"), T("A notification came at the same moment."), T("Switch off its sound on the notifications page of Windows."), null, "ms-settings:notifications")
                 : Probably(name, T("Its window opened at the same moment."), null);
+        if (h.Who is { } asker)
+            return new(h.Time, asker.Name, h.Sure ? T("made Windows play a sound") : T("probably made Windows play a sound"), Origin(asker, processes), T("Look in the settings of {0}.", asker.Name), asker.Path, page) { Behind = Behind(asker, processes), Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Act = T("made Windows play a sound") };
         var likely = h.Suspects.Where(s => s.Share >= 0.1).Select(s => (Facts: processes.Find(s.Pid), s.Share, s.Streak, s.CanBeNamed)).Where(s => s.Facts != null)
             .GroupBy(s => s.Facts!.Name).Select(g => (Name: g.Key, g.First().Facts!.Path, Share: g.Sum(x => x.Share), Streak: g.Max(x => x.Streak), CanBeNamed: g.Any(x => x.CanBeNamed))).OrderByDescending(s => s.Share).ToList();
         if (likely.Count > 0 && likely[0].CanBeNamed)
@@ -112,6 +115,8 @@ public static class Answers
         Answer Probably(string who, string because, string? path) => new(h.Time, who, T("probably made Windows play a sound"), because, T("Look in the settings of {0}.", who), path, page)
             { Certainty = Certainty.Probable, Act = T("made Windows play a sound") };
     }
+
+    static bool IsWindows(ProcessFacts p) => p.Path == null || p.Path.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\", StringComparison.OrdinalIgnoreCase);
 
     static string Origin(ProcessFacts p, ProcessTable processes)
     {

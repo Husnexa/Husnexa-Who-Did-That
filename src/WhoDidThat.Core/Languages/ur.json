@@ -94,5 +94,9 @@
   "Windows could not open it: {0}": "ونڈوز اسے نہیں کھول سکا: {0}",
   "Another program already uses {0}.": "کوئی دوسرا پروگرام پہلے ہی {0} استعمال کر رہا ہے۔",
   "Nothing is being watched. Switch something on in the options.": "کسی چیز پر نظر نہیں رکھی جا رہی۔ اختیارات میں کچھ آن کریں۔",
-  "The notifications of Windows could not be read, so one may be missing.": "ونڈوز کی اطلاعات پڑھی نہیں جا سکیں، اس لیے کوئی اطلاع رہ گئی ہو سکتی ہے۔"
+  "The notifications of Windows could not be read, so one may be missing.": "ونڈوز کی اطلاعات پڑھی نہیں جا سکیں، اس لیے کوئی اطلاع رہ گئی ہو سکتی ہے۔",
+  "Exact names for sounds of Windows": "ونڈوز کی آوازوں کے پکے نام",
+  "No guess, already at the first sound. Windows asks for your permission after each start of the app.": "اندازہ نہیں، پہلی ہی آواز پر پکا نام۔ ایپ کے ہر بار چلنے کے بعد ونڈوز آپ سے اجازت مانگتی ہے۔",
+  "Allow exact names": "پکے نام کی اجازت دیں",
+  "Windows did not give the permission, so exact names stay off.": "ونڈوز سے اجازت نہیں ملی، اس لیے پکے نام بند رہیں گے۔"
 }

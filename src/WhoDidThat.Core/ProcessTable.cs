@@ -213,6 +213,9 @@ public sealed unsafe class ProcessTable
         }
     }
 
+    /// <summary>Parts of Windows that take part in every sound and never want one themselves.</summary>
+    public bool IsPartOfSound(ProcessFacts p) => NeverAsk.Contains(p.Exe);
+
     public ProcessFacts? Find(int pid)
     {
         if (pid <= 0) return null;
