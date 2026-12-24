@@ -3,15 +3,16 @@ using System.Runtime.InteropServices;
 namespace WhoDidThat.Core;
 
 /// <summary>
-/// Knows when the user last chose something: a mouse button, Alt, Win, Tab or Enter. Windows reports the mouse
-/// buttons, however short the click. The four keys are asked for one by one: there is no keyboard hook, no
-/// keyboard report, and typed letters are never seen.
+/// Knows when the user last chose something: a mouse button, or one of the keys that open windows (Ctrl, Alt, Win, Tab, Enter,
+/// Esc, Delete, Print Screen, the menu key and F1 to F12). Windows reports the mouse buttons, however short the click. The keys
+/// are asked for one by one: there is no keyboard hook, no keyboard report, and typed letters are never seen.
 /// </summary>
 public sealed unsafe class ChoiceWatch
 {
-    static readonly int[] Buttons = [0x01, 0x02, 0x04, 0x05, 0x06], Switches = [0x12, 0x5B, 0x5C], Inside = [0x09, 0x0D];
+    static readonly int[] Buttons = [0x01, 0x02, 0x04, 0x05, 0x06], Switches = [0x12, 0x5B, 0x5C, 0x2C],
+        Inside = [0x09, 0x0D, 0x11, 0x2E, 0x5D, .. Enumerable.Range(0x70, 12)];
     const int AnyButtonDown = 0x0001 | 0x0004 | 0x0010 | 0x0040 | 0x0100;
-    readonly (long Tick, int Where)[] _last = new (long, int)[64];
+    readonly (long Tick, int Where)[] _last = new (long, int)[256];
     int _count;
     volatile bool _mouse;
 
@@ -19,8 +20,10 @@ public sealed unsafe class ChoiceWatch
     {
         // The mouse is only asked for when Windows does not report it.
         if (!_mouse && Pressed(Buttons)) Chosen(UnderMouse());
-        if (Pressed(Switches)) Chosen(0);
-        else if (Pressed(Inside)) Chosen(ProgramOf(GetForegroundWindow()));
+        bool esc = GetAsyncKeyState(0x1B) != 0, keys = Pressed(Inside);
+        // Ctrl + Shift + Esc is for Windows, not for the program in front.
+        if (Pressed(Switches) || esc && GetAsyncKeyState(0x11) < 0) Chosen(0);
+        else if (keys || esc) Chosen(ProgramOf(GetForegroundWindow()));
     }
 
     static bool Pressed(int[] keys)
@@ -53,6 +56,16 @@ public sealed unsafe class ChoiceWatch
     static int ProgramOf(nint window) { GetWindowThreadProcessId(window, out int pid); return pid; }
 
     public TimeSpan Since => Before(DateTime.Now).Since;
+
+    /// <summary>How long the user has touched neither mouse nor keyboard. Windows tells only the moment, not what it was.</summary>
+    public Func<TimeSpan> SinceInput { get; set; } = () =>
+    {
+        var last = new LastInput { Size = 8 };
+        return GetLastInputInfo(ref last) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - last.Tick)) : TimeSpan.MaxValue;
+    };
+
+    struct LastInput { public uint Size, Tick; }
+    [DllImport("user32")] static extern bool GetLastInputInfo(ref LastInput last);
 
     /// <summary>Asks for the mouse only. Call it on a thread with a message loop and pass its messages to Take.</summary>
     public bool ListenToMouse()

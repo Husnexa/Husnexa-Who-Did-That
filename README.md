@@ -25,23 +25,23 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 | File | Size | For whom |
 |---|---|---|
 | `WhoDidThat-Setup` | about 2 MB | Almost everyone. If the PC has no .NET Desktop Runtime (8 or later), the setup gets it from Microsoft once, about 60 MB, and Windows asks for permission. |
-| `WhoDidThat-Portable` | about 66 MB | PCs without internet, or for a USB stick. Nothing to install, .NET is inside. |
+| `WhoDidThat-Portable` | about 66 MB | PCs without internet, or for a USB stick. Nothing to install, .NET is inside. It unpacks a few parts of .NET into the temporary folder of Windows; a newer version clears away those of the older one. |
 
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.5.3.exe
+Get-FileHash .\WhoDidThat-Setup-1.5.4.exe
 ```
 
 ## How it works
 
-The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W**. The little detective says who it was, "How to stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app. For the sounds of Windows the button says what it really does: "Mute all Windows sounds".
+The app sits quietly beside the clock. When something happens, press **Ctrl + Alt + W**. The little detective says who it was, "How to stop it" explains how to switch it off and opens the right page of Windows, and "Block" stops it from inside the app. On keyboards where Ctrl + Alt + W types a letter, choose Win + F9 or Ctrl + Alt + F9 in the options. For the sounds of Windows the button says what it really does: "Mute all Windows sounds".
 
 **The card and the app.** The keys bring a small card in the corner for a quick look, gone with the next click elsewhere. A click on the card, or the icon beside the clock, opens the app: a window of its own with the list of the last minutes, the programs you know, what is blocked, and the options. Closing the window does not stop the watching; "Exit" in the menu of the icon does.
 
 **Programs you know.** With the switch on the page "Programs you know", the card also comes up on its own when an unknown program did something or an unknown website sent a notification, even one without a sound, for six seconds or as long as you choose, and without taking you out of your work. You decide which programs you know: tick them in the list, type the name of an installed program or a website (such as facebook.com), pick from "All programs", choose the file of any other program, or press "I know it" on the card, and they never bring it up. Nothing is ticked by itself. It stays away when the app can only guess, and over films, games and presentations. While "Do not disturb" of Windows is on, a notification without a sound does not bring it up. This is off until you switch it on.
 
-**Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch on the page Blocked.
+**Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch on the page Blocked, where "Remove" also takes it off the list.
 
 | Blocked | What happens |
 |---|---|
@@ -50,7 +50,7 @@ The app sits quietly beside the clock. When something happens, press **Ctrl + Al
 | Black window | Hidden as soon as it opens, its work goes on. A short flash can remain |
 | Window or advert that pops up | Closed as soon as it opens. Other windows of the same program are left alone |
 
-Blocks work while the app runs. When you end or uninstall it, sounds and hidden windows come back. Windows of browsers and of Windows itself cannot be blocked, nor those of programs that run as administrator. For notifications "How to stop it" opens the page of Windows, or says where the browser keeps the switch for a website, because Windows lets other programs switch them off but not on again.
+Blocks work while the app runs. When you end or uninstall it, or Windows shuts down, sounds and hidden windows come back. If the app was ended by force, it still knows them at its next start. Windows of browsers and of Windows itself cannot be blocked, nor those of programs that run as administrator. For notifications "How to stop it" opens the page of Windows, or says where the browser keeps the switch for a website, because Windows lets other programs switch them off but not on again.
 
 ## What it finds
 
@@ -58,7 +58,7 @@ Blocks work while the app runs. When you end or uninstall it, sounds and hidden 
 - **The "ting" of Windows:** which program asked for it, as a good guess, or exactly if you allow it (see below).
 - **Windows that flash and vanish:** also black command windows, with the program that ran inside and the one that started it.
 - **Programs that jump to the front** while you do something else.
-- **Windows and adverts that open by themselves.** Windows you opened with a click or a key are left out.
+- **Windows and adverts that open by themselves.** Windows you opened with a click or a key are left out. When a program you are working in opens one some seconds later, the app says just that, "while you were using it", and blames nobody.
 - **Notifications:** which app sent one, and for a browser also which website it came from, however many tabs are open.
 
 When a helper such as PowerShell did it, the answer also names the program behind it: "It was Windows PowerShell, started by …".
@@ -79,7 +79,7 @@ Every one of these has its own switch in the options, and so do the shortcut and
 
 | Blocked | Options |
 | --- | --- |
-| <img src="docs/images/blocked.png" alt="The app window: two blocked programs, each with a switch" width="400"> | <img src="docs/images/options.png" alt="The app window, dark theme: a switch for everything the app watches" width="400"> |
+| <img src="docs/images/blocked.png" alt="The app window: two blocked programs, each with a switch and a Remove button" width="400"> | <img src="docs/images/options.png" alt="The app window, dark theme: a switch for everything the app watches" width="400"> |
 
 The pictures and the demo show invented events. The desktop in the demo is drawn, the card and the app window are the real ones.
 
@@ -97,6 +97,7 @@ In a live test on one PC, eight test programs each made one such sound for the f
 
 - **The first lone "ting", unless you allow exact names.** Windows plays its own sounds for other programs and does not tell normal apps for whom. Without the permission above, the app compares which programs were awake at that moment with how often each is awake anyway. The first time it says "I am not sure yet" or "Maybe it was …"; when the same program does it again, it says "probably". On two recordings with 48 such sounds from twelve test programs it named the right one at 35 of the 36 sounds after the first, said "Maybe" with the right name at the other, and named no wrong one. One of the two recordings had also been used to improve the guess.
 - **Right after your own click.** When a program opens a window or comes forward within 0.7 seconds of your click in another one, nobody can tell whether you wanted that. The app then names it and says just what it saw: "It opened a window right after your click."
+- **A window of the very program you are using.** If it opens one while you work in it, the app cannot tell a slow answer to your click from an advert of that program. It is in the list, where you can block it, but the card does not come up for it.
 - **Before the app was running.** It only knows what happened while it was open.
 - So far it has been tested on one PC with Windows 11. If it names the wrong program on yours, please [open an issue](https://github.com/Husnexa/Who-Did-That/issues/new).
 
@@ -104,9 +105,9 @@ In a live test on one PC, eight test programs each made one such sound for the f
 
 - **Nothing about you leaves your PC.** No account, no telemetry. The app uses the internet for one thing only: after each start and once a day it asks GitHub for the number of the newest version. You can switch that off under Options, and a new version is only fetched when you press the button.
 - **No sound and no picture is recorded.** For sounds the app reads the loudness meter that Windows keeps for each program.
-- **What you type is never seen.** There is no keyboard hook. To tell your own actions from those of a program, the app asks Windows only about the mouse buttons and the keys Alt, Win, Tab and Enter.
+- **What you type is never seen.** There is no keyboard hook. To tell your own actions from those of a program, the app asks Windows only about the mouse buttons, the keys that open windows (Ctrl, Alt, Win, Tab, Enter, Esc, Delete, Print Screen, the menu key and F1 to F12), and how long ago the last input was, not what it was. It never asks about letters or digits.
 - **Messages are not read.** From the notification list of Windows it takes the app and the time. For a browser it also takes the address of the website, nothing else; "Website names" switches that off.
-- **It forgets.** Events stay in memory for about an hour at most and are gone when the app closes; you choose whether the list shows the last 5, 10, 30 or 60 minutes. Only your options are saved, in `%LOCALAPPDATA%\Who Did That`.
+- **It forgets.** Events stay in memory for about an hour at most and are gone when the app closes; you choose whether the list shows the last 5, 10, 30 or 60 minutes. Only your options are saved, in `%LOCALAPPDATA%\Who Did That`. They hold the programs you know and what you blocked, with the title of a blocked window; of a command line only a fingerprint.
 - **No driver, and no administrator rights unless you allow exact names for the "ting".**
 
 ## Languages

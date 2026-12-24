@@ -136,5 +136,9 @@
   "Getting the new version: {0} %. The app then starts again by itself.": "正在获取新版本：{0}%。之后应用会自动重新启动。",
   "With \"{0}\" in the options it has a name at the first sound.": "在选项中打开“{0}”后，第一次响起就能知道程序名称。",
   "{0}: sound": "{0}：声音",
-  "{0}: window": "{0}：窗口"
+  "{0}: window": "{0}：窗口",
+  "opened a window while you were using it": "在您使用它时打开了一个窗口",
+  "The sounds could not be read just now, so one may be missing.": "刚才无法读取声音，因此可能有遗漏。",
+  "Remove": "移除",
+  "Keys for the last answer": "显示上次答案的按键"
 }

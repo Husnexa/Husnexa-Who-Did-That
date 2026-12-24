@@ -7,13 +7,19 @@ on:
   pull_request:
 
 permissions:
-  contents: write # lets a version tag create the release
+  contents: read
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: The tag says the version of the app
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/WhoDidThat/WhoDidThat.csproj -Raw)).SelectSingleNode('//Version').InnerText
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, the app is $version." }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -39,8 +45,20 @@ jobs:
           name: WhoDidThat
           path: dist/*
           if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only here, to create the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WhoDidThat
+          path: dist
       - name: Release
-        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

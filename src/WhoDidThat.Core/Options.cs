@@ -16,6 +16,8 @@ public sealed class Options
     /// <summary>Reads one more field of browser notifications, the address of the website.</summary>
     public bool WebsiteNames { get; set; } = true;
     public bool Shortcut { get; set; } = true;
+    /// <summary>Which keys: empty is Ctrl + Alt + W, which types a letter on some keyboards.</summary>
+    public string Keys { get; set; } = "";
     /// <summary>The card comes up by itself for a program that is not in <see cref="Known"/>.</summary>
     public bool ShowUnknown { get; set; }
     /// <summary>How many seconds the card stays that came up by itself.</summary>
@@ -38,8 +40,29 @@ public sealed class Options
 
     public static Options Load(string? file = null)
     {
-        try { return JsonSerializer.Deserialize<Options>(File.ReadAllText(file ?? FilePath)) ?? new(); }
+        try { return Whole(JsonSerializer.Deserialize<Options>(File.ReadAllText(file ?? FilePath)) ?? new()); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
+    }
+
+    /// <summary>Held while the options are written or the blocks change, which happens on several threads.</summary>
+    internal readonly object Gate = new();
+
+    /// <summary>A file that was changed by hand or by something else must not stop the app.</summary>
+    static Options Whole(Options o)
+    {
+        (o.Theme, o.Language, o.ToldVersion, o.Keys) = (o.Theme ?? "", o.Language ?? "", o.ToldVersion ?? "", o.Keys ?? "");
+        o.Minutes = Math.Clamp(o.Minutes, 1, 60);
+        o.CardSeconds = Math.Clamp(o.CardSeconds, 2, 120);
+        o.Known = (o.Known ?? []).Where(k => k != null).ToList();
+        o.Blocked = (o.Blocked ?? []).Where(b => b != null).ToList();
+        foreach (var b in o.Blocked)
+        {
+            (b.Name, b.Target, b.Window, b.Title, b.Behind, b.Command) = (b.Name ?? "", b.Target ?? "", b.Window ?? "", b.Title ?? "", b.Behind ?? "", b.Command ?? "");
+            b.Hidden = (b.Hidden ?? []).Where(h => h != null).ToList();
+            // Up to 1.5.3 the command line itself was kept.
+            if (b.Command.Length > 0 && b.Command[0] != '#') b.Command = Blocks.Fingerprint(b.Command);
+        }
+        return o;
     }
 
     public bool Save(string? file = null)
@@ -48,7 +71,12 @@ public sealed class Options
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            lock (Gate)
+            {
+                // Written beside it first, so a power cut never leaves half a file.
+                File.WriteAllText(file + ".new", JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                File.Move(file + ".new", file, true);
+            }
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }

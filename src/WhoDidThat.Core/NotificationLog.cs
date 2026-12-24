@@ -8,17 +8,19 @@ public sealed record Note(string App, DateTime Time, string? Site);
 /// <summary>
 /// Reads which app sent a notification and when, from the list Windows keeps for this user.
 /// The text of notifications is never asked for. With the website option on, one more field is read: the address a
-/// browser notes for the click. It is cut out inside the database, so the title and message never reach this program.
+/// browser notes for the click. It is cut out inside the database, so the title and message never reach this program, and
+/// neither does that field of any other app.
 /// </summary>
 public static partial class NotificationLog
 {
     const string After = "substr(CAST(n.Payload AS TEXT), instr(CAST(n.Payload AS TEXT), 'launch=\"') + 8)";
     const string Click = "CASE WHEN instr(CAST(n.Payload AS TEXT), 'launch=\"') > 0 THEN substr(" + After + ", 1, instr(" + After + ", '\"') - 1) END";
 
-    static string Query(bool site) => $"SELECT h.PrimaryId, n.ArrivalTime, {(site ? Click : "NULL")} FROM Notification n " +
-        "JOIN NotificationHandler h ON h.RecordId = n.HandlerId WHERE n.Type = 'toast' AND n.ArrivalTime >= ?1 ORDER BY n.ArrivalTime";
-
     static readonly string[] Browsers = ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox"];
+    static readonly string IsBrowser = string.Join(" OR ", Browsers.Select(b => $"instr(lower(h.PrimaryId), '{b}') > 0"));
+
+    static string Query(bool site) => $"SELECT h.PrimaryId, n.ArrivalTime, {(site ? $"CASE WHEN {IsBrowser} THEN {Click} END" : "NULL")} FROM Notification n " +
+        "JOIN NotificationHandler h ON h.RecordId = n.HandlerId WHERE n.Type = 'toast' AND n.ArrivalTime >= ?1 ORDER BY n.ArrivalTime";
 
     [GeneratedRegex(@"https?://([^/|:&\s]+)", RegexOptions.IgnoreCase)] private static partial Regex Address();
 

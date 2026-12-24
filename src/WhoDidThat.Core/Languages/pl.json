@@ -136,5 +136,9 @@
   "Getting the new version: {0} %. The app then starts again by itself.": "Pobieranie nowej wersji: {0}%. Potem aplikacja sama uruchomi się ponownie.",
   "With \"{0}\" in the options it has a name at the first sound.": "Po włączeniu „{0}” w opcjach nazwa jest znana już przy pierwszym dźwięku.",
   "{0}: sound": "{0}: dźwięk",
-  "{0}: window": "{0}: okno"
+  "{0}: window": "{0}: okno",
+  "opened a window while you were using it": "otwarto okno, gdy używano tego programu",
+  "The sounds could not be read just now, so one may be missing.": "Nie udało się teraz odczytać dźwięków, więc jakiegoś może brakować.",
+  "Remove": "Usuń",
+  "Keys for the last answer": "Klawisze ostatniej odpowiedzi"
 }

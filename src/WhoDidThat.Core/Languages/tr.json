@@ -136,5 +136,9 @@
   "Getting the new version: {0} %. The app then starts again by itself.": "Yeni sürüm alınıyor: %{0}. Ardından uygulama kendiliğinden yeniden başlar.",
   "With \"{0}\" in the options it has a name at the first sound.": "Seçeneklerde “{0}” açıksa ad daha ilk seste belli olur.",
   "{0}: sound": "{0}: ses",
-  "{0}: window": "{0}: pencere"
+  "{0}: window": "{0}: pencere",
+  "opened a window while you were using it": "siz onu kullanırken bir pencere açtı",
+  "The sounds could not be read just now, so one may be missing.": "Sesler şu anda okunamadı, bu yüzden biri eksik olabilir.",
+  "Remove": "Kaldır",
+  "Keys for the last answer": "Son yanıt için tuşlar"
 }

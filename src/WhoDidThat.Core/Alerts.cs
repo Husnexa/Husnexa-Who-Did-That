@@ -26,8 +26,10 @@ public sealed class Alerts(Options options)
 
     public static void Set(Options o, string name, bool known)
     {
-        o.Known.RemoveAll(k => k.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (known) o.Known.Add(name);
+        // A new list, because the old one may be being written on another thread.
+        var now = o.Known.Where(k => !k.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (known) now.Add(name);
+        o.Known = now;
     }
 
     /// <param name="answers">What happened, the newest first.</param>

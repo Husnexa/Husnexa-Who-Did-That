@@ -55,6 +55,9 @@ public sealed class Lately(Watcher? watcher)
     /// <summary>The notifications could not be read just now, so one may be missing.</summary>
     public bool Unread { get; private set; }
 
+    /// <summary>The same for the sounds.</summary>
+    public bool Deaf => watcher?.Sounds is { Enabled: true, Error: not null };
+
     public List<Answer> Read(TimeSpan back)
     {
         if (watcher == null) return Examples.List;
@@ -76,7 +79,11 @@ public sealed class Lately(Watcher? watcher)
 /// <summary>What the card and the app both need.</summary>
 static class Common
 {
-    public const string Shortcut = "Ctrl + Alt + W";
+    /// <summary>On some keyboards Ctrl + Alt + W is AltGr + W and types a letter, so there are two others.</summary>
+    public static readonly (string Code, string Text, uint Modifiers, uint Key)[] Combinations = [("", "Ctrl + Alt + W", 0x4003, 0x57), ("win", "Win + F9", 0x4008, 0x78), ("f9", "Ctrl + Alt + F9", 0x4003, 0x78)];
+    public static (string Code, string Text, uint Modifiers, uint Key) Combination => Combinations.FirstOrDefault(c => c.Code == App.Options.Keys, Combinations[0]);
+    public static string Shortcut => Combination.Text;
+
     public static readonly Brush Blue = Paint("#0A63D6"), Cyan = Paint("#007AA8"), Steel = Paint("#56616F"), Indigo = Paint("#3F4FC2");
     static readonly Dictionary<string, ImageSource?> Icons = [];
 
@@ -99,12 +106,13 @@ static class Common
     public static bool CanKnow(Answer a) => App.Options.ShowUnknown && a.Certainty is Certainty.Sure or Certainty.Probable;
 
     /// <summary>The line under "All quiet."</summary>
-    public static string WhyQuiet(bool watching, bool unread)
+    public static string WhyQuiet(bool watching, Lately lately)
     {
         var o = App.Options;
         bool any = !watching || o.Sounds || o.WindowsSounds || o.VanishedWindows || o.FocusTaken || o.Popups || o.Notifications;
         return !any ? T("Nothing is being watched. Switch something on in the options.")
-            : unread ? T("The notifications of Windows could not be read, so one may be missing.") : T("Nothing has happened lately.");
+            : lately.Deaf ? T("The sounds could not be read just now, so one may be missing.")
+            : lately.Unread ? T("The notifications of Windows could not be read, so one may be missing.") : T("Nothing has happened lately.");
     }
 
     /// <summary>The text size chosen in the accessibility settings of Windows, 1 to 2.25.</summary>

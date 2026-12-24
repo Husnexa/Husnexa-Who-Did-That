@@ -17,6 +17,9 @@ public sealed record Happening(DateTime Time, Kind Kind, ProcessFacts? Who, stri
     /// <summary>It came to the front right after a click or key in another program. That may or may not have been the user's wish.</summary>
     public bool AfterChoice { get; init; }
 
+    /// <summary>The user was working with this very program, so the window may well be the answer to something slow.</summary>
+    public bool InUse { get; init; }
+
     /// <summary>False when the program was worked out from what happened around it, not read directly.</summary>
     public bool Sure { get; init; } = true;
 

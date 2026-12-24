@@ -136,5 +136,9 @@
   "Getting the new version: {0} %. The app then starts again by itself.": "新しいバージョンを取得しています: {0}%。その後、アプリは自動で再起動します。",
   "With \"{0}\" in the options it has a name at the first sound.": "オプションの「{0}」をオンにすると、最初の音から名前が分かります。",
   "{0}: sound": "{0}: 音",
-  "{0}: window": "{0}: ウィンドウ"
+  "{0}: window": "{0}: ウィンドウ",
+  "opened a window while you were using it": "使用中にウィンドウを開きました",
+  "The sounds could not be read just now, so one may be missing.": "いま音を読み取れなかったため、抜けがあるかもしれません。",
+  "Remove": "削除",
+  "Keys for the last answer": "最後の答えを表示するキー"
 }

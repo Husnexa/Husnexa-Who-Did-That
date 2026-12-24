@@ -39,7 +39,10 @@ public partial class App : Application
         }
         int after = Array.IndexOf(e.Args, "--after");
         if (after >= 0 && int.TryParse(e.Args.ElementAtOrDefault(after + 1), out int before)) WaitFor(before);
-        _one = new Mutex(true, "WhoDidThat.OnlyOne", out bool first);
+        if (e.Args.Contains("--with-windows")) { StartWithWindows(true); Shutdown(); return; }
+        bool first = false;
+        // A copy of another user in the same session, such as the administrator who runs the setup, may not touch it.
+        try { _one = new Mutex(true, "WhoDidThat.OnlyOne", out first); } catch (UnauthorizedAccessException) { }
         if (e.Args.Contains("--exit") || !first)
         {
             if (!first) TellRunning(e.Args.Contains("--exit") ? EndMessage : KeyMessage);
@@ -49,6 +52,9 @@ public partial class App : Application
             return;
         }
         _watcher.Sounds.Enabled = Options.Sounds || Options.WindowsSounds;
+        // Whatever ends the app, nothing of the user's stays silent or hidden.
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => _watcher.Dispose();
+        SessionEnding += (_, _) => _watcher.Dispose();
         _watcher.Start();
         _watcher.Happened += _ => Dispatcher.BeginInvoke(LookSoon);
 
@@ -191,12 +197,20 @@ public partial class App : Application
         catch (Exception x) when (x is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
-    /// <summary>Ctrl + Alt + W, asked from Windows for this one combination. Other keys are never seen.</summary>
+    public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Who Did That";
+
+    public static void StartWithWindows(bool on)
+    {
+        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (on) k.SetValue(RunName, $"\"{Environment.ProcessPath}\" --quiet"); else k.DeleteValue(RunName, false);
+    }
+
+    /// <summary>Asked from Windows for this one combination. Other keys are never seen.</summary>
     /// <returns>False when another program already has it.</returns>
     public bool UseShortcut()
     {
         UnregisterHotKey(_keys!.Handle, 1);
-        ShortcutTaken = Options.Shortcut && !RegisterHotKey(_keys.Handle, 1, 0x4003, 0x57);
+        ShortcutTaken = Options.Shortcut && !RegisterHotKey(_keys.Handle, 1, Common.Combination.Modifiers, Common.Combination.Key);
         return !ShortcutTaken;
     }
 

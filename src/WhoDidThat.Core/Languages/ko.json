@@ -136,5 +136,9 @@
   "Getting the new version: {0} %. The app then starts again by itself.": "새 버전을 받는 중입니다: {0}%. 그런 다음 앱이 자동으로 다시 시작됩니다.",
   "With \"{0}\" in the options it has a name at the first sound.": "옵션에서 \"{0}\" 항목을 켜면 첫 소리부터 이름을 알 수 있습니다.",
   "{0}: sound": "{0}: 소리",
-  "{0}: window": "{0}: 창"
+  "{0}: window": "{0}: 창",
+  "opened a window while you were using it": "사용하는 동안 창을 열었습니다",
+  "The sounds could not be read just now, so one may be missing.": "지금 소리를 읽지 못해 빠진 것이 있을 수 있습니다.",
+  "Remove": "제거",
+  "Keys for the last answer": "마지막 답을 여는 키"
 }

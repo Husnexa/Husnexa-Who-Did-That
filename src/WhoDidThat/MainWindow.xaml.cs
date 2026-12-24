@@ -21,7 +21,6 @@ public partial class MainWindow : Window
     /// <summary>In the order of the menu on the side.</summary>
     public enum Page { List, Known, Blocked, Options }
 
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Who Did That";
     readonly Watcher? _watcher;
     readonly Lately _lately;
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -64,10 +63,10 @@ public partial class MainWindow : Window
         // A window that jumped to the front can have closed since, and is then told in other words.
         var row = at != null ? _rows.FirstOrDefault(r => r.Answer.Title == at.Title) ?? _rows.FirstOrDefault(r => r.Answer.Who == at.Who) : null;
         if (row != null) Rows.SelectedItem = row;
-        if (!_placed || IsVisible && WindowState != WindowState.Minimized && Elsewhere) Place();
+        if (!_placed || Lost || IsVisible && WindowState != WindowState.Minimized && Elsewhere) Place();
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        if (Elsewhere) Place();
+        if (Elsewhere || Lost) Place();
         // Over the others once, and from then on a window like any other.
         Topmost = true;
         Activate();
@@ -102,6 +101,21 @@ public partial class MainWindow : Window
 
     /// <summary>A button in the taskbar only wakes a window where it is, which can be a screen the user is not looking at.</summary>
     bool Elsewhere => System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).EnsureHandle()).DeviceName != System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position).DeviceName;
+
+    /// <summary>The screen where it stood is no longer there.</summary>
+    bool Lost
+    {
+        get
+        {
+            if (WindowState != WindowState.Normal || !GetWindowRect(new WindowInteropHelper(this).EnsureHandle(), out var r)) return false;
+            // Enough of the title bar to take hold of.
+            var bar = System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Top + 40);
+            return !System.Windows.Forms.Screen.AllScreens.Any(s => System.Drawing.Rectangle.Intersect(s.WorkingArea, bar) is { Width: >= 120, Height: >= 20 });
+        }
+    }
+
+    struct Edges { public int Left, Top, Right, Bottom; }
+    [DllImport("user32")] static extern bool GetWindowRect(nint h, out Edges r);
 
     /// <summary>Only its button there brings the window over. Moved by Alt + Tab or by itself it would lose the place the user gave it.</summary>
     static bool OnTaskbar
@@ -279,7 +293,7 @@ public partial class MainWindow : Window
             else { if (at != i) _rows.Move(at, i); _rows[i].Take(answers[i]); }
         }
         while (_rows.Count > answers.Count && !hold) _rows.RemoveAt(_rows.Count - 1);
-        QuietWhy.Text = Common.WhyQuiet(_watcher != null, _lately.Unread);
+        QuietWhy.Text = Common.WhyQuiet(_watcher != null, _lately);
         Quiet.Visibility = Seen(_rows.Count == 0);
         if (open != null && Rows.SelectedItem == null) Rows.SelectedItem = _rows.FirstOrDefault(r => r.Answer.Title == open);
         Detective.Sleep(_rows.Count == 0);
@@ -440,14 +454,25 @@ public partial class MainWindow : Window
     void FillBlocked()
     {
         Blocked.Children.Clear();
-        var all = _watcher?.Blocks.All ?? Examples.Blocked;
+        var all = _watcher?.Blocks.Listed ?? Examples.Blocked;
         if (all.Count == 0) Quieter(T("Nothing is blocked. What you block in the list can be allowed again here."), Blocked);
         foreach (var b in all)
         {
             TextBlock? note = null;
             // Also when it is switched off it says what it was.
             string name = b.Kind is BlockKind.Sound or BlockKind.WindowsSounds ? T("{0}: sound", b.Name) : b.Title.Length > 0 ? $"{b.Name}: {b.Title}" : T("{0}: window", b.Name);
-            var c = Switch(name, Now(), b.On, v => { _watcher?.Blocks.Set(b, v); note!.Text = Now(); }, Blocked);
+            var row = new DockPanel();
+            var remove = new Button { Content = T("Remove"), Style = (Style)FindResource("Pill"), VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(remove, $"{T("Remove")} {name}");
+            remove.Click += (_, _) => { _watcher?.Blocks.Remove(b); FillBlocked(); ((ListBoxItem)Nav.SelectedItem).Focus(); };
+            DockPanel.SetDock(remove, Dock.Right);
+            var c = Switch(name, Now(), b.On, v => { _watcher?.Blocks.Set(b, v); note!.Text = Now(); }, row);
+            // The switch comes first for the keyboard and stands left; the button keeps its place at the side.
+            row.Children.Insert(0, remove);
+            KeyboardNavigation.SetTabIndex(c, 0);
+            KeyboardNavigation.SetTabIndex(remove, 1);
+            KeyboardNavigation.SetTabNavigation(row, KeyboardNavigationMode.Local);
+            Blocked.Children.Add(row);
             note = (TextBlock)((StackPanel)c.Content).Children[1];
             c.SetBinding(System.Windows.Automation.AutomationProperties.HelpTextProperty, new System.Windows.Data.Binding("Text") { Source = note });
             string Now() => b.On ? b.Meaning : T("It is allowed again.");
@@ -482,12 +507,24 @@ public partial class MainWindow : Window
             key!.IsChecked = false;
             Tell(T("Another program already uses {0}.", Common.Shortcut));
         });
-        using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-            Switch(T("Start with Windows"), "", k?.GetValue(RunName) != null, v =>
+        Label(T("Keys for the last answer"), Switches);
+        Choose(Switches, T("Keys for the last answer"), "keys", Common.Combinations.Select(c => (c.Code, c.Text)), Common.Combination.Code, v =>
+        {
+            string was = o.Keys, wanted = Common.Combinations.First(c => c.Code == v).Text;
+            o.Keys = v;
+            bool taken = !((App)Application.Current).UseShortcut();
+            if (taken) { o.Keys = was; ((App)Application.Current).UseShortcut(); }
+            Dispatcher.BeginInvoke(() =>
             {
-                using var w = Registry.CurrentUser.CreateSubKey(RunKey);
-                if (v) w.SetValue(RunName, $"\"{Environment.ProcessPath}\" --quiet"); else w.DeleteValue(RunName, false);
+                Switches.Children.Clear();
+                BuildOptions();
+                Switches.UpdateLayout();
+                Switches.Children.OfType<WrapPanel>().SelectMany(w => w.Children.OfType<RadioButton>()).FirstOrDefault(r => r.GroupName == "keys" && r.IsChecked == true)?.Focus();
+                if (taken) Tell(T("Another program already uses {0}.", wanted));
             });
+        });
+        using (var k = Registry.CurrentUser.OpenSubKey(App.RunKey))
+            Switch(T("Start with Windows"), "", k?.GetValue(App.RunName) != null, App.StartWithWindows);
         Switch(T("Look for updates"), T("Asks GitHub for the number of the newest version, after each start and once a day. Nothing else uses the internet."), o.Updates, v => o.Updates = v);
         var about = new DockPanel { Margin = new(0, 5, 0, 6) };
         _look = new Button { Style = (Style)FindResource("Pill"), VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 0, 0) };

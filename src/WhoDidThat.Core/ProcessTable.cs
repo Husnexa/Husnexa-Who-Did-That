@@ -7,7 +7,7 @@ public sealed record ProcessFacts(int Pid, int ParentPid, DateTime Started, stri
 
 /// <summary>
 /// Remembers every process seen in the last minutes, so a program that has already closed can still be named.
-/// Command lines stay in memory only.
+/// Command lines stay in memory only; of a blocked one the options keep a fingerprint.
 /// </summary>
 public sealed unsafe class ProcessTable
 {

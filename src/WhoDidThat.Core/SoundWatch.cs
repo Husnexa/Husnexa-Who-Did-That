@@ -61,8 +61,14 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
             {
                 _changed = false;
                 nextScan = Environment.TickCount64 + 1000;
-                try { Scan(enumerator, listeners); Error = null; }
-                catch (COMException e) { Error = e.Message; }
+                try { Error = Scan(enumerator, listeners); }
+                catch (Exception e) when (e is COMException or InvalidCastException)
+                {
+                    // The sound service of Windows was started again. What belonged to the old one is of no use.
+                    Error = e.Message;
+                    listeners.Clear();
+                    try { enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator(); } catch (COMException) { }
+                }
             }
             MuteAll();
             if (Enabled) Sample();
@@ -138,15 +144,29 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
     /// <summary>The meter also moves for a program that is silenced, but nobody hears that.</summary>
     static bool IsSilent(object session) => ((ISimpleAudioVolume)session).GetMute(out int muted) == 0 && muted != 0;
 
-    void Scan(IMMDeviceEnumerator enumerator, Dictionary<string, (IAudioSessionManager2, Listener)> listeners)
+    /// <returns>What went wrong at one of the devices, or null. The others are still looked at.</returns>
+    string? Scan(IMMDeviceEnumerator enumerator, Dictionary<string, (IAudioSessionManager2, Listener)> listeners)
     {
         enumerator.EnumAudioEndpoints(0, 1, out var devices);
         devices.GetCount(out int count);
         var present = new HashSet<string>();
+        string? error = null;
         for (int i = 0; i < count; i++)
         {
-            devices.Item(i, out var device);
-            device.GetId(out string id);
+            string id = "";
+            try
+            {
+                devices.Item(i, out var device);
+                device.GetId(out id);
+                Look(device, id);
+            }
+            catch (Exception e) when (e is COMException or InvalidCastException) { error = e.Message; listeners.Remove(id); }
+        }
+        foreach (var gone in _sessions.Keys.Where(k => !present.Contains(k)).ToList()) _sessions.Remove(gone);
+        return error;
+
+        void Look(IMMDevice device, string id)
+        {
             if (!listeners.TryGetValue(id, out var l))
             {
                 var iid = typeof(IAudioSessionManager2).GUID;
@@ -171,7 +191,6 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
                 if (_sessions[key].System) c2.RegisterAudioSessionNotification(_sessions[key].Starts = new Starts(() => SystemStarts?.Invoke()));
             }
         }
-        foreach (var gone in _sessions.Keys.Where(k => !present.Contains(k)).ToList()) _sessions.Remove(gone);
     }
 
     void Sample()

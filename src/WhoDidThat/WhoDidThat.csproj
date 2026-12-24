@@ -10,7 +10,7 @@
     <StartupObject>WhoDidThat.Program</StartupObject>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.5.3</Version>
+    <Version>1.5.4</Version>
     <Copyright>Copyright (C) 2026 M. Husnan</Copyright>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

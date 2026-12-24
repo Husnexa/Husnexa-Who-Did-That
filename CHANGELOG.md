@@ -1,5 +1,16 @@
 # Changes
 
+## 1.5.4
+
+- A window that a program opens while you are working in it is no longer called "by itself", even when it takes some seconds. The same goes for the first window of a program you have just started. More keys count as your own action: Ctrl, Esc, Delete, Print Screen, the menu key and F1 to F12.
+- Muted sounds and hidden windows also come back when Windows shuts down or the app fails, and the app still knows them after it was ended by force.
+- The app window opens on a screen you have, also when the one it stood on is gone.
+- The keys can be changed to Win + F9 or Ctrl + Alt + F9, because Ctrl + Alt + W types a letter on some keyboards.
+- "Remove" on the page Blocked takes a block off the list.
+- The options keep only a fingerprint of the command line of a blocked black window. Older entries are changed at the first start.
+- A damaged options file no longer stops the app, and one failing sound device no longer hides the others.
+- The portable version clears away the unpacked parts of older versions.
+
 ## 1.5.3
 
 - With the switch on the page "Programs you know", the card now also comes up by itself for a notification that makes no sound. Before, it waited for a sound or a window. It stays away while "Do not disturb" of Windows is on.

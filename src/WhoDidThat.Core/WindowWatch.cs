@@ -11,7 +11,7 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
         public string Class = "", Title = "";
         public int Width, Height, Style, ExStyle;
         public DateTime Shown;
-        public bool Visible, Uninvited, After, Part;
+        public bool Visible, Uninvited, After, InUse, Part;
         public int Clicked;
         public ProcessFacts? Client;
         public DateTime AskUntil;
@@ -22,8 +22,8 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
 
     readonly Dictionary<nint, Seen> _windows = [];
     WinEventProc? _callback;
-    nint _front;
-    ProcessFacts? _frontWho;
+    nint _front, _earlier;
+    ProcessFacts? _frontWho, _earlierWho;
     DateTime _frontGone;
     int _lost;
 
@@ -147,7 +147,7 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     void Report(DateTime at, Kind kind, Seen s, nint hwnd, double seconds = 0, bool after = false)
     {
         var (who, sure) = Behind(s);
-        report(new(at, kind, who, Label(s), seconds) {Window = hwnd, Title = s.Title, Class = s.Class, Width = s.Width, Height = s.Height, Sure = sure, Uninvited = s.Uninvited, AfterChoice = after || s.After && kind is not (Kind.FocusTaken or Kind.FocusFellBack) });
+        report(new(at, kind, who, Label(s), seconds) {Window = hwnd, Title = s.Title, Class = s.Class, Width = s.Width, Height = s.Height, Sure = sure, Uninvited = s.Uninvited, InUse = s.InUse, AfterChoice = after || s.After && kind is not (Kind.FocusTaken or Kind.FocusFellBack) });
     }
 
     /// <summary>A menu, a tooltip or a small card that the program in front shows beside its own window. It has no title.</summary>
@@ -175,6 +175,14 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
         bool stranger = since < TimeSpan.FromSeconds(1.5) && IsStranger(Behind(s).Who, clicked);
         s.Uninvited = since > TimeSpan.FromSeconds(1.5) || stranger && since > FocusJudge.Moment;
         s.After = stranger && !s.Uninvited;
+        s.InUse = false;
+        if (s.Uninvited || s.After)
+        {
+            var by = Behind(s).Who;
+            // What the user has just opened may take its time. A second window of it is worth a word, the first is not.
+            if (OpenedByUser(by)) (s.Uninvited, s.After, s.InUse) = (false, false, HasWindow(s));
+            else if (s.Uninvited && IsWorkingIn(by, hwnd)) (s.Uninvited, s.InUse) = (false, true);
+        }
         if (!Matters(s)) return;
         // Windows Terminal shows its window a second time when it is ready.
         if (!IsConsoleHost(s) || s.Client != null) Block(hwnd, s);
@@ -184,13 +192,56 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     /// <summary>Never a window the user has just asked for, whatever is blocked.</summary>
     void Block(nint hwnd, Seen s)
     {
-        if (blocks?.AnyWindow != true || (s.Client ?? s.Who) is not { } who || !s.Uninvited && !IsStranger(who, s.Clicked) || StartedByUser(who)) return;
+        if (blocks?.AnyWindow != true || (s.Client ?? s.Who) is not { } who || !s.Uninvited && !s.InUse && !IsStranger(who, s.Clicked) || StartedByUser(who) && !HasWindow(s)) return;
         blocks.Take(hwnd, who.Path, s.Class, s.Title, s.Width, s.Height, () => Answers.Behind(who, processes), who.Command);
     }
 
     /// <summary>Opened from the desktop, the taskbar or the Start menu a moment ago; slow programs show their window late.</summary>
     bool StartedByUser(ProcessFacts w) =>
         DateTime.Now - w.Started < TimeSpan.FromSeconds(30) && processes.ParentOf(w)?.Exe.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Another window of the same program is open already, so this is not the one the user is waiting for.</summary>
+    bool HasWindow(Seen s) => _windows.Values.Any(x => x != s && x.Visible && x.Title.Length > 0 && x.Who != null && x.Who.Pid == s.Who?.Pid);
+
+    static readonly HashSet<string> Shell = new(StringComparer.OrdinalIgnoreCase) { "explorer.exe", "StartMenuExperienceHost.exe", "SearchHost.exe", "SearchApp.exe", "ShellExperienceHost.exe" };
+
+    /// <summary>
+    /// The user clicked or pressed a key in the desktop, the taskbar or the Start menu, and this program, or the one that started it,
+    /// began right after. Or it began after the question of Windows for permission, whose buttons nobody else can see.
+    /// </summary>
+    bool OpenedByUser(ProcessFacts? who)
+    {
+        for (int i = 0; who != null && i < 4 && DateTime.Now - who.Started < TimeSpan.FromSeconds(30); i++)
+        {
+            var parent = processes.ParentOf(who);
+            var (since, where) = choice.Before(who.Started);
+            bool desktop = parent?.Exe.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) == true;
+            // Apps from the Store are started by a service of Windows.
+            bool service = parent != null && parent.Exe.ToLowerInvariant() is "svchost.exe" or "sihost.exe" && parent?.Command?.Contains("Schedule", StringComparison.OrdinalIgnoreCase) != true;
+            if (since < TimeSpan.FromSeconds(2) && (desktop || service && processes.Find(where) is { } at && Shell.Contains(at.Exe))) return true;
+            if (desktop && processes.StartedBetween(who.Started.AddSeconds(-60), who.Started).Any(p => p.Exe.Equals("consent.exe", StringComparison.OrdinalIgnoreCase))) return true;
+            who = parent;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The user is active, and in front is this very program, one from its folder or the one that started it. A window can be the
+    /// answer to a click of some seconds ago, such as the first "Print", and then nobody may say that it came by itself.
+    /// </summary>
+    bool IsWorkingIn(ProcessFacts? who, nint window)
+    {
+        var (at, front) = window == _front ? (_earlier, _earlierWho) : (_front, _frontWho);
+        if (who == null || front == null || choice.SinceInput() > TimeSpan.FromSeconds(10)) return false;
+        if (who.Pid == front.Pid) return true;
+        // The window in front was closed, and nothing has taken its place yet.
+        if (!IsWindowVisible(at)) return false;
+        if ( who.Path != null && who.Path.Equals(front.Path, StringComparison.OrdinalIgnoreCase)) return true;
+        if (Shell.Contains(front.Exe)) return false;
+        if (who.Path != null && front.Path != null && Path.GetDirectoryName(who.Path) is { } folder && folder.Equals(Path.GetDirectoryName(front.Path), StringComparison.OrdinalIgnoreCase)
+            && !folder.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase)) return true;
+        return IsFrom(who, front);
+    }
 
     void OnHide(nint hwnd, DateTime at)
     {
@@ -206,6 +257,7 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     {
         nint before = _front;
         var whoBefore = _frontWho;
+        if (before != hwnd) (_earlier, _earlierWho) = (before, whoBefore);
         _front = hwnd;
         var s = Read(hwnd, thread);
         _frontWho = s?.Who;
@@ -216,9 +268,8 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
         _frontGone = default;
         // Windows falls back to a window that was there already, never to a new one, unless a program goes on with its next window.
         if (gone && (!s.Visible || at - s.Shown < TimeSpan.FromSeconds(1)) && (whoBefore == null || closed > TimeSpan.FromSeconds(1.5) || !Belong(s.Who, whoBefore))) gone = false;
-        var lastChoice = at - since;
-        bool opened = s.Who is { } w && w.Started >= lastChoice && w.Started - lastChoice < TimeSpan.FromSeconds(2)
-            && DateTime.Now - w.Started < TimeSpan.FromSeconds(20) && processes.ParentOf(w)?.Exe.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) == true;
+        var by = Behind(s).Who;
+        bool opened = OpenedByUser(by) || since >= FocusJudge.Moment && IsWorkingIn(by, hwnd);
         var kind = FocusJudge.Judge(since, gone, opened);
         Report(at, kind, s, hwnd, after: kind == Kind.FocusByUser && !gone && !opened && IsStranger(s.Who, clicked));
     }
@@ -235,13 +286,14 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     bool Belong(ProcessFacts? a, ProcessFacts? b)
     {
         if (a == null || b == null) return true;
-        return a.Pid == b.Pid || a.Path != null && b.Path != null && Path.GetDirectoryName(a.Path) == Path.GetDirectoryName(b.Path) || Tied(a, b) || Tied(b, a);
+        return a.Pid == b.Pid || a.Path != null && b.Path != null && Path.GetDirectoryName(a.Path) == Path.GetDirectoryName(b.Path) || IsFrom(a, b) || IsFrom(b, a);
+    }
 
-        bool Tied(ProcessFacts? child, ProcessFacts parent)
-        {
-            for (int i = 0; child != null && i < 20; i++, child = processes.ParentOf(child)) if (child.Pid == parent.Pid) return true;
-            return false;
-        }
+    /// <summary>The second one started the first, directly or through others.</summary>
+    bool IsFrom(ProcessFacts? child, ProcessFacts parent)
+    {
+        for (int i = 0; child != null && i < 20; i++, child = processes.ParentOf(child)) if (child.Pid == parent.Pid) return true;
+        return false;
     }
 
     static string Label(Seen s) => $"\"{s.Title}\" [{s.Class}] {s.Width}x{s.Height}";

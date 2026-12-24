@@ -11,7 +11,7 @@
 #endif
 #define Maker   "M. Husnan"
 #ifndef AppVersion
-  #define AppVersion "1.5.3"
+  #define AppVersion "1.5.4"
 #endif
 
 [Setup]
@@ -75,7 +75,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\WhoDidThat.exe"; Tasks: deskt
 
 [Registry]
 ; The same entry that the app's own "Start with Windows" switch writes and removes.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\WhoDidThat.exe"" --quiet"; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\WhoDidThat.exe"" --quiet"; Tasks: startup; Check: not IsAdminInstallMode
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: dontcreatekey uninsdeletevalue
 
 [UninstallRun]
@@ -87,6 +87,8 @@ Type: files; Name: "{localappdata}\{#AppName}\options.json"
 Type: dirifempty; Name: "{localappdata}\{#AppName}"
 
 [Run]
+; For all users the setup may run as another account, so the app writes the entry for the one who sits here.
+Filename: "{app}\WhoDidThat.exe"; Parameters: "--with-windows"; Flags: runasoriginaluser; Tasks: startup; Check: IsAdminInstallMode
 Filename: "{app}\WhoDidThat.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; An update that was started from inside the app opens the app again.
 Filename: "{app}\WhoDidThat.exe"; Parameters: "{code:HowToStart}"; Flags: nowait runasoriginaluser; Check: Relaunch

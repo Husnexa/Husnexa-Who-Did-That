@@ -95,6 +95,11 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
             File.Delete(exe + ".old");
             foreach (string d in Directory.GetDirectories(Path.GetTempPath(), "WhoDidThat-*"))
                 if (Directory.GetFiles(d) is { Length: <= 1 } f && f.All(x => Regex.IsMatch(Path.GetFileName(x), @"^WhoDidThat-(Setup|Portable)-[\d.]+\.exe$")) && Directory.GetDirectories(d).Length == 0) Directory.Delete(d, true);
+            // The portable file unpacks a few parts of .NET for each version, and nobody clears away those of the versions before.
+            string parts = Path.Combine(Path.GetTempPath(), ".net");
+            if (Directory.Exists(parts))
+                foreach (string d in Directory.GetDirectories(parts, "WhoDidThat-Portable-*"))
+                    if (Regex.IsMatch(Path.GetFileName(d), @"^WhoDidThat-Portable-[\d.]+$") && !Path.GetFileName(d).Equals(Path.GetFileNameWithoutExtension(exe), StringComparison.OrdinalIgnoreCase)) Directory.Delete(d, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

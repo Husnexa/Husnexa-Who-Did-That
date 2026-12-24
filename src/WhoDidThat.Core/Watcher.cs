@@ -180,15 +180,21 @@ public sealed class Watcher : IDisposable
     public void Lift()
     {
         Processes.Refresh();
+        Blocks.Rest();
         Run("sound", Sounds.Lift).Join(5000);
     }
 
+    bool _over;
+
+    /// <summary>Also called when Windows shuts down or the app fails, on whichever thread that is.</summary>
     public void Dispose()
     {
+        if (_over) return;
+        _over = true;
         _stop.Cancel();
         Exact.Dispose();
-        Blocks.Rest();
-        _sound?.Join(3000);
+        Blocks.Rest(true);
+        if (Thread.CurrentThread == _sound) Sounds.Lift(); else _sound?.Join(3000);
         if (_pumpThread != 0) PostThreadMessage(_pumpThread, 0x12, 0, 0);
     }
 

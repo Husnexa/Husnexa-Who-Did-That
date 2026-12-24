@@ -278,7 +278,7 @@ public partial class Card : Window
         Detective.Sleep(_said == null);
         SaysWhen.Visibility = Seen(_said != null || o.Shortcut && !((App)Application.Current).ShortcutTaken);
         if (_said != null) { SaysWhen.Text = Common.Long(DateTime.Now - _said.Time); return; }
-        (Says.Text, SaysWhat.Text, SaysWhen.Text) = (T("All quiet."), Common.WhyQuiet(_watcher != null, _lately.Unread), T("Press {0} when something does.", Common.Shortcut));
+        (Says.Text, SaysWhat.Text, SaysWhen.Text) = (T("All quiet."), Common.WhyQuiet(_watcher != null, _lately), T("Press {0} when something does.", Common.Shortcut));
     }
 
     void Tell(Answer a)

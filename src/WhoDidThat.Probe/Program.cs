@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Diagnostics;
 using Trace = WhoDidThat.Core.Trace;
 using System.Runtime.InteropServices;
@@ -166,6 +167,25 @@ static class Acts
                 };
                 Application.Run(first);
                 break;
+            case "opener": // starts another program like the desktop does, and that one shows its window late
+                Thread.Sleep(300);
+                Console.WriteLine("now");
+                Thread.Sleep(100);
+                using (Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "late.exe"), $"act late {arg}") { CreateNoWindow = true })) { }
+                Thread.Sleep(12000);
+                break;
+            case "late":
+                Thread.Sleep(int.Parse(arg));
+                var main = Make("Probe late");
+                main.Shown += async (_, _) => { await Task.Delay(1200); Make("Probe offer").Show(); await Task.Delay(700); main.Close(); };
+                Application.Run(main);
+                break;
+            case "crash":
+                var broken = new Watcher(new Options { Blocked = [JsonSerializer.Deserialize<WhoDidThat.Core.Block>(File.ReadAllText(arg))!] });
+                AppDomain.CurrentDomain.UnhandledException += (_, _) => broken.Dispose();
+                broken.Start();
+                Thread.Sleep(3500);
+                throw new InvalidOperationException("on purpose");
             case "closer": // was in front, and closes just when another program comes
                 var front = Make("Probe front");
                 front.Shown += async (_, _) => { ComeForward(front.Handle); await Task.Delay(700); Console.WriteLine("now"); await Task.Delay(int.Parse(arg)); front.Close(); };
@@ -497,6 +517,41 @@ sealed class Trial
             var map = Words.Load(code);
             Check($"language {code}: {map.Count} texts, none empty or missing", map.Keys.Order().SequenceEqual(keys) && map.All(x => x.Value.Length > 0 && Holes(x.Key) == Holes(x.Value)));
         }
+        blocks.Remove(chosen.Blocked[0]);
+        var silent = new WhoDidThat.Core.Block { Kind = BlockKind.Sound, Name = "Ad", Target = @"C:\Ad\ad.exe", Changed = true };
+        blocks.Set(silent, true);
+        blocks.Remove(silent);
+        Check("a removed block is gone from the list, and stays known until its sound is back", blocks.Listed.Count == 0 && chosen.Blocked is [{ On: false, Changed: true }]);
+        blocks.Set(silent, true);
+        Check("what was removed can be blocked again", blocks.Listed is [{ On: true }]);
+        var black = new Happening(now, Kind.WindowVanished, new(6, 1, now, "cmd.exe", @"C:\Tool\cmd.exe", "cmd /c secret", "Tool"), "") { Class = "ConsoleWindowClass", Width = 300, Height = 160 };
+        Check("a command line is not written down", Blocks.ForWindow(black, null) is { Command: ['#', ..] mark } && !mark.Contains("secret"));
+        string? temp = Environment.GetEnvironmentVariable("TMP");
+        string place = Path.Combine(Path.GetTempPath(), $"wdt-{Guid.NewGuid():N}"), parts = Path.Combine(place, ".net");
+        foreach (string d in new[] { "WhoDidThat-Portable-1.0.0", "WhoDidThat-Portable-9.9.9", "WhoDidThat-Portable-mine", "OtherApp" })
+        {
+            Directory.CreateDirectory(Path.Combine(parts, d, "x"));
+            File.WriteAllText(Path.Combine(parts, d, "x", "part.dll"), "");
+        }
+        Environment.SetEnvironmentVariable("TMP", place);
+        Updates.Tidy(Path.Combine(place, "WhoDidThat-Portable-9.9.9.exe"));
+        Environment.SetEnvironmentVariable("TMP", temp);
+        Check("only the unpacked parts of older portable versions are cleared away", Directory.GetDirectories(parts).Select(d => Path.GetFileName(d)).Order().SequenceEqual(["OtherApp", "WhoDidThat-Portable-9.9.9", "WhoDidThat-Portable-mine"]));
+        Directory.Delete(place, true);
+        string odd = Path.GetTempFileName();
+        bool stands = true;
+        foreach (string text in new[] { "", "{", "null", "{\"Blocked\":null,\"Known\":null,\"Language\":null,\"Theme\":null,\"ToldVersion\":null,\"Keys\":null,\"Minutes\":2000000000}", "{\"Blocked\":[null,{\"Kind\":2,\"Target\":null,\"Command\":\"cmd /c secret\",\"Hidden\":null}],\"Known\":[null]}" })
+        {
+            File.WriteAllText(odd, text);
+            var o = Options.Load(odd);
+            var b = new Blocks(o, () => { });
+            b.Rest();
+            Words.Use(o.Language);
+            stands &= b.Listed.Count == (text.Contains("secret") ? 1 : 0) && b.Listed.TrueForAll(x => x.Command == Blocks.Fingerprint("cmd /c secret")) && !Alerts.Knows(o, "x") && o.Minutes <= 60 && o.Save(odd) && !File.ReadAllText(odd).Contains("secret");
+        }
+        Words.Use("en");
+        File.Delete(odd);
+        Check("a damaged options file does not stop the app", stands);
         string file = Path.Combine(Path.GetTempPath(), $"wdt-{Guid.NewGuid():N}.json");
         new Options { WebsiteNames = true, Popups = false, Minutes = 30 }.Save(file);
         var back = Options.Load(file);
@@ -512,6 +567,8 @@ sealed class Trial
     /// </summary>
     void Hidden(string me, string part)
     {
+        // Whoever sits at the PC meanwhile is not the user of this desktop.
+        _w.Choice.SinceInput = () => TimeSpan.FromMinutes(1);
         const string alone = "opened a window by itself", after = "opened a window right after your click";
         using var other = Process.Start(new ProcessStartInfo("cmd.exe", "/c pause") { CreateNoWindow = true, RedirectStandardInput = true })!;
         Thread.Sleep(300);
@@ -578,6 +635,45 @@ sealed class Trial
         if (part is "hidden" or "hidden6")
         {
             Many("window a second after a click in another program", 10, () => Asked("asked", 1000, _ => other.Id), t => Whole(t, alone));
+        }
+        if (part is "hidden" or "hidden7")
+        {
+            // The same program in another folder, so that it is a stranger. Its name says that it is the desktop.
+            string folder = Path.Combine(Path.GetTempPath(), "wdt-desktop");
+            Directory.CreateDirectory(folder);
+            foreach (string file in Directory.GetFiles(Path.GetDirectoryName(me)!)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), true);
+            foreach (string name in new[] { "explorer.exe", "late.exe" }) File.Copy(me, Path.Combine(folder, name), true);
+            bool Card(List<Answer> t) => new Alerts(new Options { ShowUnknown = true }).Next(t.Select(a => a with { Time = DateTime.Now }).ToList(), DateTime.Now, null) != null;
+            const string busy = "opened a window while you were using it";
+            _w.Choice.SinceInput = () => TimeSpan.FromSeconds(1);
+            Many("dialog a second after the click in its own program is left out", 5, () => Asked("asked", 1200, pid => pid), t => t.Count == 0);
+            Many("slow dialog of the program in use is told without blame, and no card comes up", 5, () => Asked("asked", 2200, pid => pid), t => t.Count == 1 && Whole(t, busy) && !Card(t));
+            Many("a stranger's window while the user works in another program is still blamed", 5, () =>
+            {
+                Start(me, "act asked 3000");
+                Thread.Sleep(1900);
+                var from = DateTime.Now;
+                return (from, Start(Path.Combine(folder, Path.GetFileName(me)), "act popup 700"));
+            }, t => t.Exists(a => a.Title.Contains(alone)) && Card(t));
+            _w.Choice.SinceInput = () => TimeSpan.FromMinutes(1);
+            Many("a window of the program in front, long after the last input, came by itself", 5, () => Asked("asked", 2200, pid => pid), t => Whole(t, alone) && Card(t));
+            _w.Choice.SinceInput = () => TimeSpan.FromSeconds(1);
+            foreach (bool asked in new[] { true, false })
+                Many(asked ? "a program the user opened may take three seconds; only its second window is told" : "a program that nobody opened is blamed for its first window", 3, () =>
+                {
+                    Thread.Sleep(2100);
+                    using var p = Process.Start(new ProcessStartInfo(Path.Combine(folder, "explorer.exe"), "act opener 3000") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+                    p.StandardOutput.ReadLine();
+                    var from = DateTime.Now;
+                    if (asked) _w.Choice.Pretend(other.Id);
+                    int pid = 0;
+                    for (int i = 0; i < 80 && pid == 0; i++) { Thread.Sleep(100); pid = _w.Since(from).FirstOrDefault(h => h.Who?.Exe == "late.exe")?.Who?.Pid ?? 0; }
+                    Wait(pid);
+                    try { p.Kill(); } catch (InvalidOperationException) { }
+                    return (from, pid);
+                }, t => asked ? t.Count == 1 && t[0].Title.Contains(busy) && t[0].Reason.Contains("Probe offer") && !Card(t) : t.Exists(a => a.Title.Contains(alone) && a.Reason.Contains("Probe late")) && Card(t));
+            Thread.Sleep(500);
+            try { Directory.Delete(folder, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         if (part is "hidden" or "hidden4")
         {
@@ -685,15 +781,15 @@ sealed class Trial
 
         // a black window
         const string wait = "/c ping -n 3 127.0.0.1 >nul";
-        Stays(() => Start("cmd.exe", wait, true), out var black);
+        Stays(() => Black(wait), out var black);
         var hide = black == null ? null : Blocks.ForWindow(black, Answers.Behind(black.Who!, _w.Processes));
         Check2($"black window can be blocked ({hide?.Name})", hide?.Kind == BlockKind.HideWindow);
         if (hide != null)
         {
-            Cycle("black window", hide, () => Stays(() => Start("cmd.exe", wait, true), out _) > 1);
+            Cycle("black window", hide, () => Stays(() => Black(wait), out _) > 1);
             _w.Blocks.Set(hide, true);
             var from = DateTime.Now;
-            int pid = Start("cmd.exe", "/c ping -n 6 127.0.0.1 >nul", true);
+            int pid = Black("/c ping -n 6 127.0.0.1 >nul");
             Thread.Sleep(2000);
             nint w = judge.Since(from).FirstOrDefault(h => h.Kind == Kind.WindowOpened && h.Who?.Pid == pid)?.Window ?? 0;
             bool hidden = w != 0 && !IsWindowVisible(w), alive = Alive(pid);
@@ -702,7 +798,56 @@ sealed class Trial
             Console.WriteLine($"     window {w}, hidden {hidden}, alive {alive}, visible now {IsWindowVisible(w)}; " + string.Join(" | ", judge.Since(from).Select(h => $"{h.Kind} {h.Who?.Exe}:{h.Who?.Pid} {h.Detail}")));
             Check2("a hidden window goes on working and comes back with Undo", hidden && alive && IsWindowVisible(w));
             Wait(pid);
+            // Ended by force: only the options are left, and a fresh app shows the window again.
+            nint Hide(out int id)
+            {
+                var since = DateTime.Now;
+                int cmd = id = Black("/c ping -n 7 127.0.0.1 >nul");
+                Thread.Sleep(2000);
+                return judge.Since(since).FirstOrDefault(h => h.Kind == Kind.WindowOpened && h.Who?.Pid == cmd)?.Window ?? 0;
+            }
+            _w.Blocks.Set(hide, true);
+            w = Hide(out pid);
+            hidden = w != 0 && !IsWindowVisible(w);
+            var left = JsonSerializer.Deserialize<Options>(JsonSerializer.Serialize(_options))!;
+            _w.Blocks.Set(hide, false); // this one forgets it, and the window is put away again as if nobody had
+            Thread.Sleep(200);
+            ShowWindowAsync(w, 0);
+            Thread.Sleep(200);
+            bool away = !IsWindowVisible(w);
+            new Watcher(left).Lift();
+            Thread.Sleep(300);
+            Check2("a hidden window comes back after a forced end", hidden && away && IsWindowVisible(w) && left.Blocked.TrueForAll(b => b.Hidden.Count == 0));
+            Wait(pid);
+            string only = Path.GetTempFileName();
+            var alone = JsonSerializer.Deserialize<WhoDidThat.Core.Block>(JsonSerializer.Serialize(hide))!;
+            alone.On = true;
+            File.WriteAllText(only, JsonSerializer.Serialize(alone));
+            using (var failing = Process.Start(new ProcessStartInfo(me, $"act crash {only}") { CreateNoWindow = true, RedirectStandardError = true })!)
+            {
+                failing.ErrorDataReceived += (_, _) => { };
+                failing.BeginErrorReadLine();
+                Thread.Sleep(1200);
+                w = Hide(out pid);
+                hidden = w != 0 && !IsWindowVisible(w);
+                failing.WaitForExit(10000);
+                Check2("a hidden window comes back when the app fails", hidden && failing.HasExited && IsWindowVisible(w));
+            }
+            File.Delete(only);
+            Wait(pid);
         }
+    }
+
+    /// <summary>A real black window. Through conhost, because Windows Terminal would open it on the desktop of the user.</summary>
+    int Black(string arguments)
+    {
+        int host = Start("conhost.exe", "cmd.exe " + arguments);
+        for (int i = 0; i < 60; i++, Thread.Sleep(20))
+        {
+            _w.Processes.Refresh();
+            if (_w.Processes.StartedBetween(DateTime.Now.AddSeconds(-5), DateTime.Now).Find(p => p.ParentPid == host && p.Exe.Equals("cmd.exe", StringComparison.OrdinalIgnoreCase)) is { } p) return p.Pid;
+        }
+        return host;
     }
 
     void Cycle(string name, WhoDidThat.Core.Block b, Func<bool> happens)
@@ -730,6 +875,7 @@ sealed class Trial
     }
 
     static void Wait(int pid) { for (int t = 0; t < 80 && Alive(pid); t++) Thread.Sleep(100); }
+    [DllImport("user32")] static extern bool ShowWindowAsync(nint h, int how);
     [DllImport("user32")] static extern bool IsWindowVisible(nint h);
 
     static bool Alive(int pid)

@@ -17,7 +17,7 @@ public sealed record Answer(DateTime Time, string Who, string Did, string Reason
     public string Act { get; init; } = Did;
     /// <summary>Who really asked for it, when the program itself only carries out commands, such as PowerShell.</summary>
     public string? Behind { get; init; }
-    /// <summary>It came right after a click of the user.</summary>
+    /// <summary>It came right after a click of the user, or while the user was working with the program.</summary>
     public bool AfterClick { get; init; }
     public string Title => $"{Who} {Did}";
     public string DidOften => Times > 1 ? T("{0} ({1} times)", Did, Times) : Did;
@@ -47,7 +47,7 @@ public static class Answers
         foreach (var kind in new[] { Kind.WindowVanished, Kind.FocusTaken, Kind.WindowOpened })
         {
             bool on = kind switch { Kind.WindowVanished => o.VanishedWindows, Kind.FocusTaken => o.FocusTaken, _ => o.Popups };
-            foreach (var h in seen.Where(h => on && (h.Kind == kind || kind == Kind.FocusTaken && h.Kind == Kind.FocusByUser && h.AfterChoice) && (kind == Kind.FocusTaken || h.Uninvited || h.AfterChoice || kind == Kind.WindowVanished && IsBlackWindow(h))))
+            foreach (var h in seen.Where(h => on && (h.Kind == kind || kind == Kind.FocusTaken && h.Kind == Kind.FocusByUser && h.AfterChoice) && (kind == Kind.FocusTaken || h.Uninvited || h.AfterChoice || kind == Kind.WindowOpened && h.InUse || kind == Kind.WindowVanished && IsBlackWindow(h))))
                 if (told.Add(h.Window)) all.Add(OfWindow(h, processes, seen.Any(x => x.Kind == Kind.WindowOpened && (x.Uninvited || x.AfterChoice) && x.Window == h.Window && (x.Time - h.Time).Duration() < TimeSpan.FromSeconds(2))) with { Kind = kind });
         }
         foreach (var h in seen)
@@ -86,6 +86,7 @@ public static class Answers
                 : h.Seconds < 1.5 ? T("opened a window and closed it after about a second") : T("opened a window and closed it after {0} seconds", Math.Round(h.Seconds)),
             Kind.FocusByUser when isNew => T("opened a window right after your click"),
             Kind.WindowOpened when h.AfterChoice => T("opened a window right after your click"),
+            Kind.WindowOpened when h.InUse => T("opened a window while you were using it"),
             Kind.FocusByUser => T("came to the front right after your click"),
             Kind.FocusTaken when isNew => T("opened a window by itself, in front of the others"),
             Kind.FocusTaken => T("jumped to the front"),
@@ -95,7 +96,7 @@ public static class Answers
         if (h.Who == null) return new(h.Time, name, did, (reason + T("It was gone before Windows could name it.")).Trim(), "", null, null) { Certainty = Certainty.None };
         if (!h.Sure) reason = T("Probably this program.") + " " + reason;
         var (stop, page) = HowToStop(h.Who, processes);
-        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes), AfterClick = h.AfterChoice || h.Kind == Kind.FocusByUser,
+        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes), AfterClick = h.AfterChoice || h.InUse || h.Kind == Kind.FocusByUser,
             Block = h.Kind is (Kind.FocusTaken or Kind.FocusByUser) && !isNew ? null : Blocks.ForWindow(h, Behind(h.Who, processes)) };
     }
 
