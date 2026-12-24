@@ -22,14 +22,53 @@ public sealed class Alerts(Options options)
     }
 
     /// <summary>The program itself, or the one that started a helper such as PowerShell.</summary>
-    public static bool Knows(Options o, Answer a) => Knows(o, a.Who) || Knows(o, a.Behind) || Knows(o, Installed.StoreName(a.Program));
+    public static bool Knows(Options o, Answer a) => Knows(o, a.Who, a.Program) || Knows(o, a.Behind, a.BehindProgram) || Knows(o, Installed.StoreName(a.Program));
 
-    public static void Set(Options o, string name, bool known)
+    static bool Knows(Options o, string? name, string? program) => Knows(o, name) && !IsElsewhere(o, name!, program);
+
+    /// <summary>It has the name of a program the user knows, but is another file.</summary>
+    public static bool Pretends(Options o, Answer a) => !Knows(o, a) && (Knows(o, a.Who) || Knows(o, a.Behind));
+
+    static bool IsElsewhere(Options o, string name, string? program) =>
+        program != null && o.KnownPlaces.TryGetValue(name.ToUpperInvariant(), out var places) && places.Count > 0
+        && Place(program) is var here && !places.Exists(p => (here + "\\").StartsWith(p + "\\", StringComparison.Ordinal));
+
+    /// <summary>The folder without its numbers, because many programs move to a new one with each version.</summary>
+    static string Place(string program) => System.Text.RegularExpressions.Regex.Replace(Path.GetDirectoryName(program) ?? program, @"\d+(\.\d+)*", "#").ToUpperInvariant();
+
+    /// <summary>What the user presses at an answer: known, or no longer known.</summary>
+    public static void Set(Options o, Answer a, bool known) => Set(o, a.Behind ?? a.Who, known, a.Behind != null ? a.BehindProgram : a.Program);
+
+    /// <param name="program">Its file, when it is certain. Without one the place is noted when the program first does something.</param>
+    public static void Set(Options o, string name, bool known, string? program = null)
     {
         // A new list, because the old one may be being written on another thread.
         var now = o.Known.Where(k => !k.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
         if (known) now.Add(name);
         o.Known = now;
+        if (!known) o.KnownPlaces = o.KnownPlaces.Where(p => p.Key != name.ToUpperInvariant()).ToDictionary();
+        else if (program != null) Note(o, name, program);
+    }
+
+    static void Note(Options o, string name, string program)
+    {
+        string key = name.ToUpperInvariant();
+        o.KnownPlaces = new(o.KnownPlaces) { [key] = [.. o.KnownPlaces.GetValueOrDefault(key) ?? [], Place(program)] };
+    }
+
+    /// <summary>Notes where a known program lives, the first time it does something.</summary>
+    /// <returns>True when there is something new to save.</returns>
+    public static bool Learn(Options o, IEnumerable<Answer> answers)
+    {
+        bool any = false;
+        foreach (var a in answers.Where(a => a.Certainty == Certainty.Sure))
+            foreach (var (name, program) in new[] { (a.Who, a.Program), (a.Behind, a.BehindProgram) })
+                if (name != null && program != null && o.Known.Exists(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)) && !o.KnownPlaces.ContainsKey(name.ToUpperInvariant()))
+                {
+                    Note(o, name, program);
+                    any = true;
+                }
+        return any;
     }
 
     /// <param name="answers">What happened, the newest first.</param>

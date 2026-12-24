@@ -140,5 +140,6 @@
   "opened a window while you were using it": "在您使用它时打开了一个窗口",
   "The sounds could not be read just now, so one may be missing.": "刚才无法读取声音，因此可能有遗漏。",
   "Remove": "移除",
-  "Keys for the last answer": "显示上次答案的按键"
+  "Keys for the last answer": "显示上次答案的按键",
+  "It has the name of a program you know, but it is another file: {0}": "它与您认识的程序同名，但是另一个文件：{0}"
 }

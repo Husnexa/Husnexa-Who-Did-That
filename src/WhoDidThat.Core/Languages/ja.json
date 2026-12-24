@@ -140,5 +140,6 @@
   "opened a window while you were using it": "使用中にウィンドウを開きました",
   "The sounds could not be read just now, so one may be missing.": "いま音を読み取れなかったため、抜けがあるかもしれません。",
   "Remove": "削除",
-  "Keys for the last answer": "最後の答えを表示するキー"
+  "Keys for the last answer": "最後の答えを表示するキー",
+  "It has the name of a program you know, but it is another file: {0}": "ご存じのプログラムと同じ名前ですが、別のファイルです: {0}"
 }

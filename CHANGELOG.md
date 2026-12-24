@@ -1,5 +1,12 @@
 # Changes
 
+## 1.5.5
+
+- A program you know is now recognised by its folder too. When another file comes with the same name, the card comes up and says so.
+- The card also comes up for an advert in the corner of the screen that belongs to the program you are working in.
+- When a headset is pulled out or put in, the app follows at once, and a sound that goes on is not told as a new one.
+- The setup no longer asks whether to install for all users. It installs for you, without an administrator. If you once installed it for all users, remove that one first, or start the new setup with `/ALLUSERS`.
+
 ## 1.5.4
 
 - A window that a program opens while you are working in it is no longer called "by itself", even when it takes some seconds. The same goes for the first window of a program you have just started. More keys count as your own action: Ctrl, Esc, Delete, Print Screen, the menu key and F1 to F12.

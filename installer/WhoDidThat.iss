@@ -9,9 +9,10 @@
 #ifndef Source
   #define Source "..\publish\small\WhoDidThat.exe"
 #endif
+#define AppGuidKey "{" + AppGuid + "}_is1"
 #define Maker   "M. Husnan"
 #ifndef AppVersion
-  #define AppVersion "1.5.4"
+  #define AppVersion "1.5.5"
 #endif
 
 [Setup]
@@ -24,9 +25,9 @@ AppPublisherURL=https://github.com/Husnexa
 AppCopyright=Copyright (C) 2026 {#Maker}
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
-; For the current user, without an administrator prompt; "all users" can be chosen.
+; For the current user, without a question and without an administrator. Whoever wants it for all users starts it with /ALLUSERS.
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequiredOverridesAllowed=commandline
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -145,11 +146,16 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
+  Other: String;
 begin
   Result := '';
   { An older version that still runs beside the clock is asked to end. }
   if FileExists(ExpandConstant('{app}\WhoDidThat.exe')) then
     Exec(ExpandConstant('{app}\WhoDidThat.exe'), '--exit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { Up to 1.5.4 the setup asked whether to install for all users. Such a copy must not go on running beside this one. }
+  if not IsAdminInstallMode and RegQueryStringValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppGuidKey}', 'Inno Setup: App Path', Other)
+    and FileExists(Other + '\WhoDidThat.exe') then
+    Exec(Other + '\WhoDidThat.exe', '--exit', '', SW_HIDE, ewWaitUntilTerminated, Code);
   if HasRuntime then Exit;
   Download.Clear;
   Download.Add('{#RuntimeUrl}', 'dotnet-runtime.exe', '');

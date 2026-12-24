@@ -66,6 +66,7 @@ public partial class Card : Window
     {
         if (IsVisible && _news == null || _watcher == null || Updating) return;
         var now = _lately.Read(TimeSpan.FromSeconds(20)).Where(a => a.Kind != Kind.Sound || !_lately.IsBlocked(a.Block)).ToList();
+        if (Alerts.Learn(App.Options, now)) App.Options.Save();
         if (_alerts.Next(now, DateTime.Now, ProgramInFront()) is not { } a) return;
         // The news comes back once this is over.
         _waiting = _news;
@@ -226,8 +227,8 @@ public partial class Card : Window
     {
         if (_said is not { } a) return;
         string who = Common.Doer(a);
-        bool known = !Alerts.Knows(App.Options, who);
-        Alerts.Set(App.Options, who, known);
+        bool known = !Alerts.Knows(App.Options, a);
+        Alerts.Set(App.Options, a, known);
         ((App)Application.Current).OptionsChanged();
         KnowButton.Content = Common.KnowText(a);
         Note(known ? T("{0} no longer brings up the card. The list still shows it.", who) : "");
@@ -292,6 +293,7 @@ public partial class Card : Window
         // Without a way to stop it, the reason is what helps: it names the programs that may have done it.
         SaysStop.Text = a.Reason;
         SaysStop.Visibility = Seen((a.HowToStop.Length == 0 || a.Certainty == Certainty.Maybe) && a.Reason.Length > 0);
+        if (Alerts.Pretends(App.Options, a)) (SaysStop.Text, SaysStop.Visibility) = (T("It has the name of a program you know, but it is another file: {0}", a.Behind != null ? a.BehindProgram! : a.Program!), Visibility.Visible);
         StopButton.Content = T("How to stop it");
         StopButton.Visibility = Seen(a.HowToStop.Length > 0);
     }

@@ -154,6 +154,7 @@ static class Acts
                 };
                 Application.Run(c);
                 break;
+            case "askedcorner":
             case "asked": // tells when, then opens a second window or takes the front, like a program that was clicked
                 var first = Make("Probe first");
                 first.Shown += async (_, _) =>
@@ -161,7 +162,12 @@ static class Acts
                     await Task.Delay(400);
                     Console.WriteLine("now");
                     await Task.Delay(int.Parse(arg));
-                    Make("Probe chosen").Show();
+                    if (what == "askedcorner")
+                    {
+                        var free = Screen.PrimaryScreen!.WorkingArea;
+                        new Quiet { Text = "Win a prize", Width = 300, Height = 160, TopMost = true, FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Location = new(free.Right - 320, free.Bottom - 180) }.Show();
+                    }
+                    else Make("Probe chosen").Show();
                     await Task.Delay(500);
                     first.Close();
                 };
@@ -388,10 +394,25 @@ sealed class Trial
         Check("browser extension", NotificationLog.SiteIn("Chrome", "0|0|Default|0|chrome-extension://abc/|x") == "(browser extension)");
         Check("version of a release", Updates.VersionIn("/Husnexa/Who-Did-That/releases/tag/v1.10.2") == new Version(1, 10, 2) && new Version(1, 10, 2) > new Version(1, 9, 9));
         Check("anything else is no version", new[] { "", "/Husnexa/Who-Did-That/releases", "/x/releases/tag/v2", "/x/releases/tag/v1.2.0-beta" }.All(a => Updates.VersionIn(a) == null));
+        Check("an app for all users is updated for all users", Updates.IsForAll(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + @"\Who Did That\WhoDidThat.exe") && !Updates.IsForAll(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + @"\Programs\Who Did That\WhoDidThat.exe"));
         var know = new Options { ShowUnknown = true };
         Answer Did(string name, int ago = 1, string? path = null) => new(DateTime.Now.AddSeconds(-ago), name, "made a sound", "", "", path, null) { Kind = Kind.Sound };
         string? Up(params Answer[] a) => new Alerts(know).Next(a, DateTime.Now, @"C:\front.exe")?.Who;
         Check("unknown program brings up the card", Up(Did("Ad")) == "Ad");
+        var named = new Options { ShowUnknown = true };
+        string? Of(string path, string name = "Tool") => new Alerts(named).Next([Did(name, 1, path)], DateTime.Now, null)?.Who;
+        Alerts.Set(named, "Tool", true);
+        Check("ticked by its name alone, a program is known", Of(@"C:\Apps\Tool\app-1.0.9\tool.exe") == null && named.KnownPlaces.Count == 0);
+        Check("its place is noted once", Alerts.Learn(named, [Did("Tool", 1, @"C:\Apps\Tool\app-1.0.9\tool.exe")]) && !Alerts.Learn(named, [Did("Tool", 1, @"C:\Other\tool.exe")]));
+        Check("a newer version and a helper beside it are known too", Of(@"C:\Apps\Tool\app-1.12.0\tool.exe") == null && Of(@"C:\apps\tool\app-2.0.1\bin\helper.exe") == null);
+        Check("another file with the same name is not", Of(@"C:\Users\me\Downloads\tool.exe") == "Tool" && Of(@"C:\Apps\Tool\app-1.0.9x\tool.exe") == "Tool" && Alerts.Pretends(named, Did("Tool", 1, @"C:\Temp\tool.exe")));
+        Alerts.Set(named, Did("Tool", 1, @"C:\Users\me\Downloads\tool.exe"), true);
+        Check("until the user says so", Of(@"C:\Users\me\Downloads\tool.exe") == null && Of(@"C:\Apps\Tool\app-3.0\tool.exe") == null);
+        var helper = Did("PowerShell", 1, @"C:\Windows\powershell.exe") with { Behind = "Tool", BehindProgram = @"C:\Temp\tool.exe" };
+        Check("nor behind a helper", new Alerts(named).Next([helper], DateTime.Now, null) != null && new Alerts(named).Next([helper with { BehindProgram = @"C:\Apps\Tool\app-3.0\tool.exe" }], DateTime.Now, null) == null);
+        Alerts.Set(named, "Tool", false);
+        Check("taken off the list, its places are forgotten", named.KnownPlaces.Count == 0 && Of(@"C:\Apps\Tool\app-3.0\tool.exe") == "Tool");
+        Check("a headset pulled out while a program plays", FakeSound.Try());
         Alerts.Set(know, "claude", true);
         Check("known program does not", Up(Did("Claude")) == null);
         Check("an unknown one beside a known one does", Up(Did("Claude"), Did("Ad", 2)) == "Ad");
@@ -648,6 +669,7 @@ sealed class Trial
             _w.Choice.SinceInput = () => TimeSpan.FromSeconds(1);
             Many("dialog a second after the click in its own program is left out", 5, () => Asked("asked", 1200, pid => pid), t => t.Count == 0);
             Many("slow dialog of the program in use is told without blame, and no card comes up", 5, () => Asked("asked", 2200, pid => pid), t => t.Count == 1 && Whole(t, busy) && !Card(t));
+            Many("advert of the program in use, in the corner of the screen, brings up the card", 5, () => Asked("askedcorner", 2200, pid => pid), t => Whole(t, busy) && Card(t));
             Many("a stranger's window while the user works in another program is still blamed", 5, () =>
             {
                 Start(me, "act asked 3000");

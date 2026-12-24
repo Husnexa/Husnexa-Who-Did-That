@@ -11,7 +11,7 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
         public string Class = "", Title = "";
         public int Width, Height, Style, ExStyle;
         public DateTime Shown;
-        public bool Visible, Uninvited, After, InUse, Part;
+        public bool Visible, Uninvited, After, InUse, Corner, Part;
         public int Clicked;
         public ProcessFacts? Client;
         public DateTime AskUntil;
@@ -147,11 +147,25 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     void Report(DateTime at, Kind kind, Seen s, nint hwnd, double seconds = 0, bool after = false)
     {
         var (who, sure) = Behind(s);
-        report(new(at, kind, who, Label(s), seconds) {Window = hwnd, Title = s.Title, Class = s.Class, Width = s.Width, Height = s.Height, Sure = sure, Uninvited = s.Uninvited, InUse = s.InUse, AfterChoice = after || s.After && kind is not (Kind.FocusTaken or Kind.FocusFellBack) });
+        report(new(at, kind, who, Label(s), seconds) {Window = hwnd, Title = s.Title, Class = s.Class, Width = s.Width, Height = s.Height, Sure = sure, Uninvited = s.Uninvited, InUse = s.InUse, Corner = s.Corner, AfterChoice = after || s.After && kind is not (Kind.FocusTaken or Kind.FocusFellBack) });
     }
 
     /// <summary>A menu, a tooltip or a small card that the program in front shows beside its own window. It has no title.</summary>
     bool IsPart(Seen s, nint front) => s.Title.Length == 0 && s.Who?.Path != null && _windows.TryGetValue(front, out var f) && f.Who?.Path == s.Who.Path;
+
+    /// <summary>Dialogs, menus and tooltips look different: they have a title bar, belong to another window or are smaller.</summary>
+    static bool IsInCorner(nint hwnd, Seen s)
+    {
+        if ((s.ExStyle & 8) == 0 || (s.Style & 0xC00000) == 0xC00000 || GetWindow(hwnd, 4) is not 0 and var owner && IsWindowVisible(owner) || s.Width < 160 || s.Height < 80 || !GetWindowRect(hwnd, out var r)) return false;
+        var m = new Monitor { Size = sizeof(Monitor) };
+        if (!GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref m)) return false;
+        var w = m.Work;
+        int wide = w.Right - w.Left, high = w.Bottom - w.Top, near = high / 16;
+        return s.Width < wide / 2 && s.Height < high * 2 / 3
+            && (Math.Abs(r.Left - w.Left) <= near || Math.Abs(w.Right - r.Right) <= near) && (Math.Abs(r.Top - w.Top) <= near || Math.Abs(w.Bottom - r.Bottom) <= near);
+    }
+
+    struct Monitor { public int Size; public Rect All, Work; public uint Flags; }
 
     /// <summary>Shows the notifications and the volume; those are told as notifications.</summary>
     static bool IsShell(Seen s) => s.Who?.Exe.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase) == true;
@@ -168,8 +182,9 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
         if (s.Visible || IsWindow(hwnd) && IsCloaked(hwnd)) return;
         s.Visible = true;
         s.Shown = at;
-        s.Part = IsPart(s, _front);
         var (since, clicked) = choice.Before(at);
+        s.Corner = since > TimeSpan.FromSeconds(1.5) && IsInCorner(hwnd, s);
+        s.Part = !s.Corner && IsPart(s, _front);
         s.Clicked = clicked;
         // A click in one program does not ask another one for a window. Shortly after it nobody can be sure, so that is said.
         bool stranger = since < TimeSpan.FromSeconds(1.5) && IsStranger(Behind(s).Who, clicked);
@@ -311,6 +326,8 @@ public sealed unsafe class WindowWatch(ProcessTable processes, ChoiceWatch choic
     [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")] static extern nint FindWindowEx(nint parent, nint after, string cls, string? title);
     [DllImport("user32")] static extern bool IsWindowVisible(nint h);
     [DllImport("user32")] static extern bool IsIconic(nint h);
+    [DllImport("user32")] static extern nint MonitorFromWindow(nint h, uint otherwise);
+    [DllImport("user32", EntryPoint = "GetMonitorInfoW")] static extern bool GetMonitorInfo(nint monitor, ref Monitor m);
     [DllImport("user32")] static extern nint GetAncestor(nint h, uint flag);
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(nint h, out int pid);
     [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetClassNameW")] static extern int GetClassName(nint h, char* s, int n);

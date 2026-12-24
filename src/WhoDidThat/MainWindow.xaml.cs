@@ -318,8 +318,7 @@ public partial class MainWindow : Window
     void OnKnow(object s, RoutedEventArgs e)
     {
         if (((FrameworkElement)s).DataContext is not Row row) return;
-        string who = Common.Doer(row.Answer);
-        Alerts.Set(App.Options, who, !Alerts.Knows(App.Options, who));
+        Alerts.Set(App.Options, row.Answer, !Alerts.Knows(App.Options, row.Answer));
         Save();
         row.Take(row.Answer);
     }
@@ -412,15 +411,15 @@ public partial class MainWindow : Window
         if (typed != _find.Text.Trim()) return;
         _offers.Children.Clear();
         if (Alerts.Site(typed) is { } site) Add(site, [site]);
-        foreach (var a in programs.Where(a => a.Name.Contains(typed, StringComparison.CurrentCultureIgnoreCase)).OrderBy(a => typed.Length > 0 && !a.Name.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase)).Take(all ? int.MaxValue : 6)) Add(a.Name, a.Names);
+        foreach (var a in programs.Where(a => a.Name.Contains(typed, StringComparison.CurrentCultureIgnoreCase)).OrderBy(a => typed.Length > 0 && !a.Name.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase)).Take(all ? int.MaxValue : 6)) Add(a.Name, a.Names, a.Program);
         if (_offers.Children.Count > 0) return;
         var none = new TextBlock { Text = T("Nothing found. A website needs its full address, a program can be chosen by its file."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new(0, 6, 0, 0) };
         none.SetResourceReference(ForegroundProperty, "Text2");
         _offers.Children.Add(none);
 
-        void Add(string name, IEnumerable<string> names) => Switch(name, "", Alerts.Knows(App.Options, name), v =>
+        void Add(string name, IEnumerable<string> names, string? program = null) => Switch(name, "", Alerts.Knows(App.Options, name), v =>
         {
-            foreach (string n in names) Alerts.Set(App.Options, n, v);
+            foreach (string n in names) Alerts.Set(App.Options, n, v, program);
             Dispatcher.BeginInvoke(() => { FillKnown(); if (all) return; _find.Text = ""; _find.Focus(); });
         }, _offers).Style = (Style)FindResource("Tick");
     }
@@ -433,7 +432,7 @@ public partial class MainWindow : Window
         bool chosen = pick.ShowDialog(this) == true;
         _asking = false;
         if (!chosen) return;
-        Alerts.Set(App.Options, ProcessTable.NameOf(pick.FileName), true);
+        Alerts.Set(App.Options, ProcessTable.NameOf(pick.FileName), true, pick.FileName);
         Save();
         FillKnown();
     }

@@ -140,5 +140,6 @@
   "opened a window while you were using it": "사용하는 동안 창을 열었습니다",
   "The sounds could not be read just now, so one may be missing.": "지금 소리를 읽지 못해 빠진 것이 있을 수 있습니다.",
   "Remove": "제거",
-  "Keys for the last answer": "마지막 답을 여는 키"
+  "Keys for the last answer": "마지막 답을 여는 키",
+  "It has the name of a program you know, but it is another file: {0}": "아는 프로그램과 이름이 같지만 다른 파일입니다: {0}"
 }

@@ -36,6 +36,10 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
     /// <summary>The setup leaves its uninstaller beside the app. Without one it is the portable file.</summary>
     public static bool IsInstalled(string exe) => File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "unins000.exe"));
 
+    /// <summary>Installed where only an administrator may write. The setup then has to be told, or it would install a second copy for this user.</summary>
+    public static bool IsForAll(string exe) => new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+        .Any(f => exe.StartsWith(Environment.GetFolderPath(f) + @"\", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Fetches the file that fits this copy of the app and compares it with the checksum of the release.</summary>
     public async Task<string> Fetch(Version version, bool installed, IProgress<int>? percent = null)
     {
@@ -77,7 +81,7 @@ public sealed class Updates(string site = "https://github.com/Husnexa/Who-Did-Th
     public static Process? Install(string file, string exe, bool withWindows, bool open)
     {
         if (IsInstalled(exe))
-            return Process.Start(new ProcessStartInfo(file, $"/SILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH={(open ? "open" : "1")} /MERGETASKS=\"{(withWindows ? "" : "!")}startup\"") { UseShellExecute = true });
+            return Process.Start(new ProcessStartInfo(file, $"{(IsForAll(exe) ? "/ALLUSERS" : "/CURRENTUSER")} /SILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH={(open ? "open" : "1")} /MERGETASKS=\"{(withWindows ? "" : "!")}startup\"") { UseShellExecute = true });
         string old = exe + ".old";
         File.Delete(old);
         File.Move(exe, old);

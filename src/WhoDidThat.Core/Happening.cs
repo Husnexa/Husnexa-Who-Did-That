@@ -20,6 +20,9 @@ public sealed record Happening(DateTime Time, Kind Kind, ProcessFacts? Who, stri
     /// <summary>The user was working with this very program, so the window may well be the answer to something slow.</summary>
     public bool InUse { get; init; }
 
+    /// <summary>A small window without a title bar, over all others in a corner of the screen, the way adverts come.</summary>
+    public bool Corner { get; init; }
+
     /// <summary>False when the program was worked out from what happened around it, not read directly.</summary>
     public bool Sure { get; init; } = true;
 

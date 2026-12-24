@@ -18,6 +18,8 @@ public sealed class Options
     public bool Shortcut { get; set; } = true;
     /// <summary>Which keys: empty is Ctrl + Alt + W, which types a letter on some keyboards.</summary>
     public string Keys { get; set; } = "";
+    /// <summary>In which folder each known program lives, so that another one with the same name is not taken for it.</summary>
+    public Dictionary<string, List<string>> KnownPlaces { get; set; } = [];
     /// <summary>The card comes up by itself for a program that is not in <see cref="Known"/>.</summary>
     public bool ShowUnknown { get; set; }
     /// <summary>How many seconds the card stays that came up by itself.</summary>
@@ -54,6 +56,7 @@ public sealed class Options
         o.Minutes = Math.Clamp(o.Minutes, 1, 60);
         o.CardSeconds = Math.Clamp(o.CardSeconds, 2, 120);
         o.Known = (o.Known ?? []).Where(k => k != null).ToList();
+        o.KnownPlaces = (o.KnownPlaces ?? []).Where(p => p.Value != null).ToDictionary(p => p.Key, p => p.Value.Where(x => x != null).ToList());
         o.Blocked = (o.Blocked ?? []).Where(b => b != null).ToList();
         foreach (var b in o.Blocked)
         {

@@ -15,6 +15,7 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
         public bool Loud;
         public Starts? Starts;
         public string? Path;
+        public string Device = "";
         public bool Muted;
     }
 
@@ -22,7 +23,13 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
     static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(400);
     readonly Dictionary<string, Session> _sessions = [];
     volatile bool _changed;
+    /// <summary>Programs whose sound was cut off because its device went away.</summary>
+    readonly Dictionary<int, DateTime> _cut = [];
+    readonly Devices _devices = new();
     bool _all, _lifting;
+
+    /// <summary>Replaced by the probe only.</summary>
+    internal Func<IMMDeviceEnumerator> Open { get; init; } = () => (IMMDeviceEnumerator)new MMDeviceEnumerator();
 
     public volatile bool Enabled = true;
 
@@ -52,7 +59,7 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
     public void Run(CancellationToken stop)
     {
         var listeners = new Dictionary<string, (IAudioSessionManager2, Listener)>();
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        var enumerator = Listen();
         long nextScan = 0;
         while (!stop.IsCancellationRequested)
         {
@@ -67,22 +74,36 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
                     // The sound service of Windows was started again. What belonged to the old one is of no use.
                     Error = e.Message;
                     listeners.Clear();
-                    try { enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator(); } catch (COMException) { }
+                    try { enumerator = Listen(); } catch (COMException) { }
                 }
             }
-            MuteAll();
-            if (Enabled) Sample();
+            try
+            {
+                MuteAll();
+                if (Enabled) Sample();
+            }
+            // A headset that is pulled out just now. The next look finds what is left.
+            catch (Exception e) when (e is COMException or InvalidCastException) { _changed = true; }
             Thread.Sleep(25);
         }
         _lifting = true;
         MuteAll();
+
+        // Tells at once when a headset or loudspeaker comes or goes, instead of at the next look.
+        IMMDeviceEnumerator Listen()
+        {
+            var e = Open();
+            _devices.Changed = LookAgain;
+            try { e.RegisterEndpointNotificationCallback(_devices); } catch (COMException) { }
+            return e;
+        }
     }
 
     /// <summary>Puts all sounds back without watching, for when the app itself is no longer running.</summary>
     public void Lift()
     {
         _lifting = true;
-        try { Scan((IMMDeviceEnumerator)new MMDeviceEnumerator(), []); }
+        try { Scan(Open(), []); }
         catch (COMException e) { Error = e.Message; }
         MuteAll();
     }
@@ -149,7 +170,7 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
     {
         enumerator.EnumAudioEndpoints(0, 1, out var devices);
         devices.GetCount(out int count);
-        var present = new HashSet<string>();
+        HashSet<string> present = [], working = [];
         string? error = null;
         for (int i = 0; i < count; i++)
         {
@@ -159,10 +180,12 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
                 devices.Item(i, out var device);
                 device.GetId(out id);
                 Look(device, id);
+                working.Add(id);
             }
             catch (Exception e) when (e is COMException or InvalidCastException) { error = e.Message; listeners.Remove(id); }
         }
-        foreach (var gone in _sessions.Keys.Where(k => !present.Contains(k)).ToList()) _sessions.Remove(gone);
+        foreach (var gone in _sessions.Keys.Where(k => !present.Contains(k)).ToList())
+            if (_sessions.Remove(gone, out var s) && s.Pid > 0 && !working.Contains(s.Device) && DateTime.Now - s.LastLoud < Moving) _cut[s.Pid] = s.LastLoud;
         return error;
 
         void Look(IMMDevice device, string id)
@@ -186,7 +209,7 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
                 present.Add(key);
                 if (_sessions.ContainsKey(key)) continue;
                 c2.GetProcessId(out int pid);
-                _sessions[key] = new() { Meter = (IAudioMeterInformation)control, Pid = pid, System = c2.IsSystemSoundsSession() == 0 };
+                _sessions[key] = new() { Device = id, Meter = (IAudioMeterInformation)control, Pid = pid, System = c2.IsSystemSoundsSession() == 0 };
                 if (pid > 0) _sessions[key].Path = processes.Find(pid)?.Path;
                 if (_sessions[key].System) c2.RegisterAudioSessionNotification(_sessions[key].Starts = new Starts(() => SystemStarts?.Invoke()));
             }
@@ -208,11 +231,30 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
                 if (s.Loud) continue;
                 s.Loud = true;
                 if (IsSilent(s.Meter)) continue;
+                if (!s.System && Moved(s, now)) continue;
                 s.Began = now;
                 report(new(now, s.System ? Kind.SystemSound : Kind.Sound, s.System ? null : processes.Find(s.Pid), $"started, level {peak:0.000}, session of {s.Pid}"));
             }
             else if (s.Loud && now - s.LastLoud > Quiet) s.Loud = false;
         }
+    }
+
+    static readonly TimeSpan Moving = TimeSpan.FromSeconds(4);
+
+    /// <summary>The same sound goes on through another device, because the headset was pulled out or put in. That is no new sound.</summary>
+    bool Moved(Session s, DateTime now) =>
+        _cut.Remove(s.Pid, out var cut) && now - cut < Moving
+        || _sessions.Values.Any(o => o != s && o.Pid == s.Pid && o.Device != s.Device && now - o.LastLoud < TimeSpan.FromSeconds(1));
+
+    [ComVisible(true)]
+    sealed class Devices : IMMNotificationClient
+    {
+        public Action? Changed;
+        public int OnDeviceStateChanged(string id, int state) { Changed?.Invoke(); return 0; }
+        public int OnDeviceAdded(string id) { Changed?.Invoke(); return 0; }
+        public int OnDeviceRemoved(string id) { Changed?.Invoke(); return 0; }
+        public int OnDefaultDeviceChanged(int flow, int role, string? id) { Changed?.Invoke(); return 0; }
+        public int OnPropertyValueChanged(string id, PropertyKey key) => 0;
     }
 
     [ComVisible(true)]
@@ -237,7 +279,25 @@ public sealed class SoundWatch(ProcessTable processes, Action<Happening> report,
 [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator;
 
 [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IMMDeviceEnumerator { void EnumAudioEndpoints(int flow, int state, out IMMDeviceCollection devices); }
+interface IMMDeviceEnumerator
+{
+    void EnumAudioEndpoints(int flow, int state, out IMMDeviceCollection devices);
+    void GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device);
+    void GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+    void RegisterEndpointNotificationCallback(IMMNotificationClient client);
+}
+
+struct PropertyKey { public Guid Set; public int Id; }
+
+[ComImport, Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMNotificationClient
+{
+    [PreserveSig] int OnDeviceStateChanged([MarshalAs(UnmanagedType.LPWStr)] string id, int state);
+    [PreserveSig] int OnDeviceAdded([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [PreserveSig] int OnDeviceRemoved([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [PreserveSig] int OnDefaultDeviceChanged(int flow, int role, [MarshalAs(UnmanagedType.LPWStr)] string? id);
+    [PreserveSig] int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string id, PropertyKey key);
+}
 
 [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceCollection { void GetCount(out int n); void Item(int i, out IMMDevice device); }

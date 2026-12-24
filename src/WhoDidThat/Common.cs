@@ -102,7 +102,7 @@ static class Common
 
     public static string Getting(int percent) => T("Getting the new version: {0} %. The app then starts again by itself.", percent);
 
-    public static string KnowText(Answer a) => Alerts.Knows(App.Options, Doer(a)) ? "\u2713 " + T("Known") : T("I know it");
+    public static string KnowText(Answer a) => Alerts.Knows(App.Options, a) ? "\u2713 " + T("Known") : T("I know it");
     public static bool CanKnow(Answer a) => App.Options.ShowUnknown && a.Certainty is Certainty.Sure or Certainty.Probable;
 
     /// <summary>The line under "All quiet."</summary>

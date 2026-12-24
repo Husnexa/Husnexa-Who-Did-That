@@ -10,6 +10,7 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WhoDidThat.Probe" />
     <EmbeddedResource Include="Languages\*.json" WithCulture="false" LogicalName="WhoDidThat.Core.Languages.%(Filename).json" />
   </ItemGroup>
 </Project>

@@ -140,5 +140,6 @@
   "opened a window while you were using it": "a ouvert une fenêtre pendant que vous l’utilisiez",
   "The sounds could not be read just now, so one may be missing.": "Les sons n’ont pas pu être lus à l’instant, il peut donc en manquer un.",
   "Remove": "Retirer",
-  "Keys for the last answer": "Touches pour la dernière réponse"
+  "Keys for the last answer": "Touches pour la dernière réponse",
+  "It has the name of a program you know, but it is another file: {0}": "Il porte le nom d’un programme que vous connaissez, mais c’est un autre fichier : {0}"
 }

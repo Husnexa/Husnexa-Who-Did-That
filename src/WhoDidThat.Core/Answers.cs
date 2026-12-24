@@ -17,6 +17,8 @@ public sealed record Answer(DateTime Time, string Who, string Did, string Reason
     public string Act { get; init; } = Did;
     /// <summary>Who really asked for it, when the program itself only carries out commands, such as PowerShell.</summary>
     public string? Behind { get; init; }
+    /// <summary>And its file.</summary>
+    public string? BehindProgram { get; init; }
     /// <summary>It came right after a click of the user, or while the user was working with the program.</summary>
     public bool AfterClick { get; init; }
     public string Title => $"{Who} {Did}";
@@ -53,7 +55,7 @@ public static class Answers
         foreach (var h in seen)
         {
             if (h.Kind == Kind.Sound && o.Sounds && h.Who is { } w)
-                all.Add(new(h.Time, w.Name, T("made a sound"), Origin(w, processes), T("Turn it down in the volume mixer, or look in the settings of {0}.", w.Name), w.Path, "ms-settings:apps-volume") { Kind = Kind.Sound, Behind = Behind(w, processes), Block = w.Path == null ? null : new() { Kind = BlockKind.Sound, Name = w.Name, Target = w.Path } });
+                all.Add(new(h.Time, w.Name, T("made a sound"), Origin(w, processes), T("Turn it down in the volume mixer, or look in the settings of {0}.", w.Name), w.Path, "ms-settings:apps-volume") { Kind = Kind.Sound, Behind = Behind(w, processes), BehindProgram = Starter(w, processes)?.Path, Block = w.Path == null ? null : new() { Kind = BlockKind.Sound, Name = w.Name, Target = w.Path } });
             if (h.Kind != Kind.SystemSound || !o.WindowsSounds) continue;
             var ting = OfSystemSound(h, notes, seen, processes, appName);
             if (!o.ExactNames && ting.Certainty is Certainty.Maybe or Certainty.None) ting = ting with { Reason = $"{ting.Reason} {NameAtOnce}" };
@@ -96,7 +98,7 @@ public static class Answers
         if (h.Who == null) return new(h.Time, name, did, (reason + T("It was gone before Windows could name it.")).Trim(), "", null, null) { Certainty = Certainty.None };
         if (!h.Sure) reason = T("Probably this program.") + " " + reason;
         var (stop, page) = HowToStop(h.Who, processes);
-        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes), AfterClick = h.AfterChoice || h.InUse || h.Kind == Kind.FocusByUser,
+        return new(h.Time, name, did, (reason + Origin(h.Who, processes)).Trim(), stop, h.Who.Path, page) { Certainty = h.Sure ? Certainty.Sure : Certainty.Probable, Behind = Behind(h.Who, processes), BehindProgram = Starter(h.Who, processes)?.Path, AfterClick = h.AfterChoice || h.InUse && !h.Corner || h.Kind == Kind.FocusByUser,
             Block = h.Kind is (Kind.FocusTaken or Kind.FocusByUser) && !isNew ? null : Blocks.ForWindow(h, Behind(h.Who, processes)) };
     }
 
@@ -141,11 +143,13 @@ public static class Answers
         { "powershell.exe", "pwsh.exe", "cmd.exe", "conhost.exe", "openconsole.exe", "wscript.exe", "cscript.exe", "rundll32.exe", "mshta.exe", "bash.exe", "sh.exe" };
 
     /// <summary>Goes up from a helper to the first program that is not one. Nothing when the user or Windows started it.</summary>
-    public static string? Behind(ProcessFacts p, ProcessTable processes)
+    public static string? Behind(ProcessFacts p, ProcessTable processes) => Starter(p, processes)?.Name;
+
+    static ProcessFacts? Starter(ProcessFacts p, ProcessTable processes)
     {
         ProcessFacts? x = p;
         for (int i = 0; x != null && i < 20 && Helpers.Contains(x.Exe); i++) x = processes.ParentOf(x);
-        return x == null || x == p || Helpers.Contains(x.Exe) || x.Exe.ToLowerInvariant() is "explorer.exe" or "svchost.exe" or "services.exe" or "windowsterminal.exe" or "system" ? null : x.Name;
+        return x == null || x == p || Helpers.Contains(x.Exe) || x.Exe.ToLowerInvariant() is "explorer.exe" or "svchost.exe" or "services.exe" or "windowsterminal.exe" or "system" ? null : x;
     }
 
     static bool IsScheduler(ProcessFacts p) => p.Exe.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase)
