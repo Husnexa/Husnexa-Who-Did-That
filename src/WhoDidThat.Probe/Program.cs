@@ -395,6 +395,19 @@ sealed class Trial
         Check("taken off the list it does again", Up(Did("Claude")) == "Claude");
         know.ShowUnknown = false;
         Check("switched off nothing comes up", Up(Did("Ad")) == null);
+        string path = NotificationLog.FilePath, list = Path.Combine(Path.GetTempPath(), $"wdt-{Environment.ProcessId}.db");
+        NotificationLog.FilePath = list;
+        Check("no list of notifications is no reason to stop", NotificationLog.LastWrite() == null);
+        using (var held = new FileStream(list + "-wal", FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            var first = NotificationLog.LastWrite();
+            Thread.Sleep(50);
+            held.WriteByte(1);
+            held.Flush();
+            Check("a write to the list shows while Windows keeps it open", first != null && NotificationLog.LastWrite() > first);
+        }
+        File.Delete(list + "-wal");
+        NotificationLog.FilePath = path;
         Check("other apps have no website", NotificationLog.SiteIn("Mail", "https://example.com/") == null);
 
         var now = DateTime.Now;

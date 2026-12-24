@@ -80,6 +80,20 @@ public partial class App : Application
         // Waits for the end of a film, a game or a presentation.
         _tell.Tick += (_, _) => TellUpdate();
         _rest.Tick += (_, _) => Rest();
+        _notes.Tick += (_, _) => LookAtNotes();
+        _notes.Start();
+    }
+
+    // Windows does not call out for a notification that makes no sound, so its list is asked whether it has changed.
+    readonly System.Windows.Threading.DispatcherTimer _notes = new() { Interval = TimeSpan.FromSeconds(2) };
+    DateTime? _written;
+
+    void LookAtNotes()
+    {
+        if (!Options.ShowUnknown || !Options.Notifications) return;
+        var (before, now) = (_written, NotificationLog.LastWrite());
+        _written = now;
+        if (before != null && now != before && !NotificationLog.DoNotDisturb()) LookSoon();
     }
 
     bool _looking;

@@ -34,6 +34,30 @@ public static partial class NotificationLog
     public static string FilePath { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         @"Microsoft\Windows\Notifications\wpndatabase.db");
 
+    /// <summary>When Windows last wrote to the list. Asked through an open file, because the folder shows an older time.</summary>
+    public static DateTime? LastWrite()
+    {
+        foreach (string file in new[] { FilePath + "-wal", FilePath })
+            try
+            {
+                using var f = File.OpenHandle(file, share: FileShare.ReadWrite | FileShare.Delete);
+                return File.GetLastWriteTimeUtc(f);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    /// <summary>"Do not disturb" is on. When Windows does not say, it counts as off.</summary>
+    public static bool DoNotDisturb()
+    {
+        ulong name = 0xD83063EA3BF1C75; // the state behind the bell beside the clock
+        int size = 4;
+        try { return NtQueryWnfStateData(ref name, 0, 0, out _, out int mode, ref size) == 0 && size == 4 && mode != 0; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    [DllImport("ntdll")] static extern int NtQueryWnfStateData(ref ulong name, nint type, nint scope, out int stamp, out int data, ref int size);
+
     public static List<Note> Since(DateTime from, out string? error, bool site = false)
     {
         var result = new List<Note>();

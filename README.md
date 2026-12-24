@@ -30,7 +30,7 @@ Both files are on the [releases page](https://github.com/Husnexa/Who-Did-That/re
 The app is not code-signed, so SmartScreen may warn at the first start. Every release has a `SHA256SUMS.txt` to check a download against:
 
 ```powershell
-Get-FileHash .\WhoDidThat-Setup-1.5.2.exe
+Get-FileHash .\WhoDidThat-Setup-1.5.3.exe
 ```
 
 ## How it works
@@ -39,7 +39,7 @@ The app sits quietly beside the clock. When something happens, press **Ctrl + Al
 
 **The card and the app.** The keys bring a small card in the corner for a quick look, gone with the next click elsewhere. A click on the card, or the icon beside the clock, opens the app: a window of its own with the list of the last minutes, the programs you know, what is blocked, and the options. Closing the window does not stop the watching; "Exit" in the menu of the icon does.
 
-**Programs you know.** With the switch on the page "Programs you know", the card also comes up on its own when an unknown program did something, for six seconds or as long as you choose, and without taking you out of your work. You decide which programs you know: tick them in the list, type the name of an installed program or a website (such as facebook.com), pick from "All programs", choose the file of any other program, or press "I know it" on the card, and they never bring it up. Nothing is ticked by itself. It stays away when the app can only guess, and over films, games and presentations. This is off until you switch it on.
+**Programs you know.** With the switch on the page "Programs you know", the card also comes up on its own when an unknown program did something or an unknown website sent a notification, even one without a sound, for six seconds or as long as you choose, and without taking you out of your work. You decide which programs you know: tick them in the list, type the name of an installed program or a website (such as facebook.com), pick from "All programs", choose the file of any other program, or press "I know it" on the card, and they never bring it up. Nothing is ticked by itself. It stays away when the app can only guess, and over films, games and presentations. While "Do not disturb" of Windows is on, a notification without a sound does not bring it up. This is off until you switch it on.
 
 **Block, and Undo.** The app blocks only what you choose, and every block has an Undo: on the card, and as a switch on the page Blocked.
 

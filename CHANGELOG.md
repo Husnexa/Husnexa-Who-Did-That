@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.3
+
+- With the switch on the page "Programs you know", the card now also comes up by itself for a notification that makes no sound. Before, it waited for a sound or a window. It stays away while "Do not disturb" of Windows is on.
+
 ## 1.5.2
 
 - The setup speaks the same 13 languages as the app. It takes the language of Windows by itself.
