@@ -142,6 +142,8 @@ dotnet run --project src\WhoDidThat.Probe -c Release -- trial logic   # quick ch
 
 Questions, problems, ideas or a better translation: email **[support@husnexa.pk](mailto:support@husnexa.pk)** or [open an issue](https://github.com/Husnexa/Who-Did-That/issues).
 
+Website: **[husnexa.pk/apps/who-did-that](https://husnexa.pk/apps/who-did-that/)**
+
 ## License
 
 [MIT](LICENSE) © 2026 [M. Husnan (Husnexa)](https://github.com/Husnexa)
